@@ -1,0 +1,28 @@
+__pycache__/
+*.pyc
+traces.jsonl
+.finalize_traces.jsonl
+submission.json
+*.ncu-rep
+profiles/*/att/*.att
+profiles/*/att/*.out
+profiles/*/att/*.pftrace
+profiles/*/att/*.otf2
+# orchestrator runtime symlinks (not part of the workspace)
+/tools
+/reference
+/skills
+/reference-projects
+/gpu-wiki
+/.claude
+/.qoder
+/.agents
+
+# orchestrator live stall counter (rebuilt on restart; never committed)
+/.orchestrator_state.json
+
+# Plugin runtime
+/.atrex_plugins/
+
+# orchestrator optimization-mode identity (local policy state)
+/.orchestrator_mode.json

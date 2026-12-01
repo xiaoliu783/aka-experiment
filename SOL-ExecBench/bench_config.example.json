@@ -1,0 +1,8 @@
+{
+  "warmup_runs": 10,
+  "iterations": 50,
+  "lock_clocks": false,
+  "benchmark_reference": false,
+  "seed": 200,
+  "timing_method": "cupti"
+}

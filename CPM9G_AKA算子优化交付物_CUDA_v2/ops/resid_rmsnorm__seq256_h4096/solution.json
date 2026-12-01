@@ -1,0 +1,24 @@
+{
+  "name": "resid_rmsnorm__seq256_h4096_v0",
+  "definition": "cpm9g_resid_rmsnorm",
+  "author": "aka-claude-session",
+  "description": "v2 fused residual-add + rmsnorm, shape-specialized seq256_h4096",
+  "spec": {
+    "languages": [
+      "cuda_cpp"
+    ],
+    "target_hardware": [
+      "LOCAL"
+    ],
+    "entry_point": "kernel.py::run",
+    "dependencies": [
+      "cuda_cpp"
+    ],
+    "destination_passing_style": true
+  },
+  "sources": [
+    {
+      "path": "kernel.py"
+    }
+  ]
+}

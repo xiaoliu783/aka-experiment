@@ -1,0 +1,1 @@
+{"uuid": "down_4096x3584", "axes": {"N": 14680064}, "inputs": {"param": {"type": "random"}, "grad": {"type": "random"}, "lr": {"type": "scalar", "value": 1e-05}}}

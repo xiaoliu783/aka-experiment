@@ -1,0 +1,137 @@
+{
+  "version": "v13",
+  "masked": false,
+  "timestamp": "2026-09-21T04:59:48.053863+00:00",
+  "performance": {
+    "latency_us": 9.6159866888427,
+    "latency_us_geomean": 9.6159866888427,
+    "latency_us_arith_mean": 9.6,
+    "latency_us_by_shape": {
+      "smoke-0": 9.6159866888427
+    },
+    "measurement_scope": "real_evaluator_shapes",
+    "shape_ids_are_opaque": false,
+    "measurement_status": "complete",
+    "measured_shape_count": 1,
+    "expected_shape_count": null,
+    "shape_measurement_repeats": 2,
+    "measurement_subject": "candidate",
+    "measurement_source": "authoritative_verification",
+    "comparison_method": "same_allocation_abba",
+    "carried_from_version": null,
+    "performance_objective": "shape_speedup_arithmetic_mean",
+    "performance_score": 8.64677143895349,
+    "speedup_vs_ref_mean": 8.64677143895349,
+    "speedup_vs_ref_geomean": null,
+    "tflops_peak_utilization_pct": null,
+    "bandwidth_peak_utilization_pct": null,
+    "authoritative_improvement_pct": 6.6183708312938405
+  },
+  "optimization": {
+    "action_category": "long_horizon_episode",
+    "action_description": "Episode 12 (full): v13 = v10 wide-LDS Gluon FFMA swiglu + issue-overhead removal, 9.681-9.697us official (score ~8.34) vs incumbent 10.016us (score 8.05) = -3.2% beyond noise, max_rel 4.77e-3 bit-identical on base + 5 extra seeds. Mechanism: scalar-uniform full-tile fast path removes per-chunk vector mask recompute for all 3 staging loads (masked fallback kept for arbitrary shapes); final chunk peeled out of the pipelined loop eliminating 3 fully-masked-off LDG+cvt+STS rounds and one barrier. Falsified this episode: num_warps=8 re-derived under wide-LDS (+4.7%, LDS broadcast doubling beats latency-hiding gain); 3-buffer prefetch-depth-2 pipeline at two code shapes (both exactly +22%, structural to depth-2: not spills, not code size). Remaining stall structure (FP32 pipe ~2.9us of 9.7us) is not addressable by warp count, pipeline depth, or tile/grid shape - all now falsified under the wide-LDS structure.",
+    "expected_impact": "independently verified incumbent/candidate latency reduction",
+    "risks_and_rollback": "candidate retained on isolated episode branch"
+  },
+  "profile_evidence": {
+    "tool_used": "episode-owned profiler evidence plus supervisor ABBA",
+    "evidence_summary": "5 structured experiments",
+    "bottleneck_type": "episode-derived",
+    "evidence_chain": "episode evidence -> candidate -> independent ABBA -> promotion"
+  },
+  "experience": {
+    "experiment_count": 5,
+    "recorded_experiment_count": 5,
+    "experiments": [
+      {
+        "index": 1,
+        "name": "E1: incumbent reproduce + mandatory Wiki query",
+        "hypothesis": "v10 wide-LDS Gluon incumbent reproduces in its canonical 9.96-10.05us band; Wiki may hold sm_70/swiglu records",
+        "change": "no code change; official test_kernel.py base seed via sandbox; mandatory gpu-wiki query with exact campaign request string",
+        "evidence": "OFFICIAL: PASS 10.016us score 8.048 max_rel 4.77e-3 (in-band vs canonical v10 9.96-10.05). Wiki query wiki-query-52ce25da67084554b1019c92539a69a0 returned ZERO records (A100 arch not represented; internal store unavailable). Context: FP32 pipe time for v10 topology is ~2.9us vs 10.0us measured => warps stalled ~70%; at 1 warp/scheduler latency hiding is the structural lever; ncu unavailable (ERR_NVGPUCTRPERM)",
+        "result": "baseline confirmed; direction: raise FP32-pipe utilization of the v10 wide-LDS FFMA kernel via (a) num_warps=8 re-derivation under the NEW wide-LDS structure (materially different from the v9 structure where w8 regressed), (b) mask/predicate elimination + last-iteration prefetch peel, (c) deeper manual SMEM pipeline (3-4 buffers)",
+        "decision": "reject_and_continue",
+        "timestamp": "2026-09-21T04:34:53.811730+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": 10.016, \"performance\": \"unknown\"}, \"wiki_query_ids\": [\"wiki-query-52ce25da67084554b1019c92539a69a0\"], \"wiki_usage_status\": \"no_material_use\"}"
+      },
+      {
+        "index": 2,
+        "name": "E2: num_warps=8 re-derivation under wide-LDS structure",
+        "hypothesis": "2 warps/scheduler hides the LDS/dependency stalls dominating the ~70% non-issue time; v9-era w8 regression was measured on the scalar-LDS structure and may not transfer to the quartered-LDS v10 structure",
+        "change": "kernel.py: L_ACC=Blocked([2,1],[4,8],[4,2],[1,0]), L_A4=Blocked([1,4],[8,4],[2,4],[0,1]), L_G4=Blocked([2,4],[4,8],[4,2],[1,0]), L_LDX/L_LDW=Blocked([1,8],[4,8],[8,1],[1,0]), num_warps 4->8; ascending-k FMA order and per-thread acc mapping preserved (bit-identical)",
+        "evidence": "OFFICIAL x2: PASS 10.496us / 10.464us vs incumbent 10.016us = +4.7% regression (>> +/-0.6% noise), max_rel 4.77e-3 identical both runs (numerics bit-identical as designed)",
+        "result": "REJECTED: warp-level hiding gain is outweighed by doubled g/u LDS broadcast instructions per CTA (8 warps x 2 LDS.128 per operand per group vs 4x2) and halved per-thread FMA ILP (4 acc chains vs 8). 4 warps is the sweet spot for this structure; reverted via git checkout",
+        "decision": "reject_and_continue",
+        "timestamp": "2026-09-21T04:40:45.879044+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": 10.464, \"performance\": \"not_improved\"}, \"wiki_usage_status\": \"not_queried\"}"
+      },
+      {
+        "index": 3,
+        "name": "E3: mask-free steady-state fast path + peeled final chunk",
+        "hypothesis": "per-chunk vector mask recompute ((k<k_rem) & base for 3 loads) plus the last iteration's 3 fully-masked-off LDG+cvt+STS rounds burn issue slots with zero useful work; removing them is a pure win at an instruction-throughput-bound kernel",
+        "change": "kernel.py restructured: compute body factored into @gluon.jit _chunk_fma helper; scalar-uniform full_tile condition ((pid+1)*BLK<=size & K%BK==0) selects mask-free staging loads (masked fallback retained for arbitrary shapes); final chunk peeled out of the pipelined loop (no prefetch/stores/barrier on the last iteration)",
+        "evidence": "OFFICIAL x2: PASS 9.696us / 9.681us vs incumbent 10.016us = -3.2%/-3.3% (>> +/-0.6% noise, below canonical band floor 9.96), max_rel 4.77e-3 identical (ascending-k FMA order untouched => bit-identical numerics)",
+        "result": "KEEP_AS_BEST: first sub-9.7us kernel; barrier count 5->4, steady-state mask vector ops eliminated, last-chunk dead prefetch eliminated",
+        "decision": "keep_as_best",
+        "timestamp": "2026-09-21T04:45:48.675157+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": 9.681, \"performance\": \"improved\"}, \"wiki_usage_status\": \"not_queried\"}"
+      },
+      {
+        "index": 4,
+        "name": "E4: 3-buffer staging pipeline (prefetch depth 2)",
+        "hypothesis": "with prefetch depth 1 each chunk load gets only ~1 compute chunk (~730cyc) of cover vs ~900-1300cyc LDG latency, so the barrier stalls on staging; depth 2 (3 buffers, 60KB SMEM) fully covers it",
+        "change": "kernel.py: xs/gs/us [2,...]->[3,...]; E4a fully-peeled structure (prologue stages 2 chunks batched, steady loop, 2-chunk peeled tail); E4b unified-loop structure with scalar-uniform prefetch guard (single compute body copy, code size same as E3)",
+        "evidence": "E4a OFFICIAL: PASS 11.84us = +22% vs E3 9.68us; compile probe: 140 regs, 0 spills, 61440B smem (no spills, not SMEM-launch failure). E4b OFFICIAL: PASS 11.8395us = IDENTICAL to E4a despite a completely different code shape => the regression is structural to depth-2 prefetch (outstanding-LDG/LSU queue pressure or ptxas pipeline disruption), not I-cache/code size",
+        "result": "REJECTED at both code shapes: prefetch depth 2 costs +22%; depth-1 double buffering is optimal for this kernel. Reverted to E3 checkpoint (committed 15d45f8, kernel.py only)",
+        "decision": "reject_and_continue",
+        "timestamp": "2026-09-21T04:55:01.183536+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": 11.84, \"performance\": \"not_improved\"}, \"wiki_usage_status\": \"not_queried\"}"
+      },
+      {
+        "index": 5,
+        "name": "E5: final gate on E3 candidate (commit 15d45f8): base seed + multi-seed 5",
+        "hypothesis": "the committed E3 kernel passes the full official harness on the base seed and all 5 extra seeds with stable precision margin",
+        "change": "no code change; worktree kernel.py == commit 15d45f8; official test_kernel.py runs via sandbox",
+        "evidence": "base-seed runs x3: 9.696 / 9.681 / 9.697us (score 8.32-8.43) vs incumbent 10.016us = -3.2% beyond +/-0.6% noise; multi-seed 5: ALL PASS, worst rel 4.77e-3 identical on every seed (ascending-k FMA order preserved => bit-identical to incumbent numerics, wide precision margin, no tolerance surfing)",
+        "result": "PASS on base seed and all 5 extra seeds; candidate 15d45f8 diff vs incumbent 26194e0 names exactly kernel.py; production policy: pure Gluon (triton.experimental.gluon), no external kernels, no caching tricks, masked fallback retained for arbitrary shapes",
+        "decision": "promote",
+        "timestamp": "2026-09-21T04:56:42.764576+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": 9.697, \"performance\": \"improved\"}, \"wiki_usage_status\": \"not_queried\"}"
+      }
+    ]
+  },
+  "correctness": {
+    "status": "PASS",
+    "max_abs_err": 2.0,
+    "max_rel_err": 0.00476837158203125
+  },
+  "quality_gate": {
+    "result": "PASS",
+    "failure_reason": null
+  },
+  "open_directions": [
+    {
+      "direction": "Residual ~3us stall term at 4 warps/1 CTA/SM is not warp-hidable (w8 falsified) nor pipeline-hidable (depth-2 falsified); remaining micro-levers: STS/compute interleave, epilogue store vectorization audit, prologue load batching tweaks - all sub-0.5us, low confidence",
+      "rationale": "carried from terminal episode journal"
+    },
+    {
+      "direction": "The only >1us lever remains Volta HMMA, closed under Gluon by ep11 (4 independent expressiveness gaps); a raw-CUDA/PTX path would violate the production Triton/Gluon gate",
+      "rationale": "carried from terminal episode journal"
+    },
+    {
+      "direction": "If the workload shape set ever grows beyond smoke-0 (M=128,K=256,N=256), re-run the tile/warp search: 16x32x64/w4/BK=64 is shape-specific",
+      "rationale": "carried from terminal episode journal"
+    },
+    {
+      "direction": "ncu remains unavailable (ERR_NVGPUCTRPERM); if perf counters are ever granted, directly measure the residual stall composition before further tuning",
+      "rationale": "carried from terminal episode journal"
+    }
+  ],
+  "git_commit_hash": "15d45f88ba70821fc6b214fc3e9603edfd36ae03",
+  "long_horizon": {
+    "status": "candidate_ready",
+    "mode": "full",
+    "verification": "abba",
+    "fast_trials": null
+  }
+}

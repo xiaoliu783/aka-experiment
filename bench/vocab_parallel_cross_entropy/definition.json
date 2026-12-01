@@ -1,0 +1,40 @@
+{
+  "name": "vocab_parallel_cross_entropy",
+  "description": "Vocab Parallel Cross Entropy",
+  "axes": {
+    "B": {
+      "type": "var",
+      "description": "Batch size (number of tokens)"
+    },
+    "V": {
+      "type": "var",
+      "description": "Vocabulary size"
+    }
+  },
+  "custom_inputs_entrypoint": "generate_inputs",
+  "inputs": {
+    "logits": {
+      "dtype": "float16",
+      "shape": [
+        "B",
+        "V"
+      ]
+    },
+    "targets": {
+      "dtype": "int64",
+      "shape": [
+        "B"
+      ]
+    }
+  },
+  "outputs": {
+    "out": {
+      "dtype": "float16",
+      "shape": [
+        "B"
+      ]
+    }
+  },
+  "reference": "import torch\n\ndef generate_inputs(axes_and_scalars, device):\n    B = axes_and_scalars[\"B\"]\n    V = axes_and_scalars[\"V\"]\n    logits = torch.randn((B, V), device=device, dtype=torch.float16)\n    # targets must be valid class indices in [0, V)\n    targets = torch.randint(0, V, (B,), device=device, dtype=torch.int64)\n    return {\"logits\": logits, \"targets\": targets}\n\ndef run(logits, targets):\n    return torch.nn.functional.cross_entropy(logits, targets, reduction=\"none\")\n",
+  "hf_id": null
+}

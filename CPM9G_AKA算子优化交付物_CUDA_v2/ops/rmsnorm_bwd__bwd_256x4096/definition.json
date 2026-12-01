@@ -1,0 +1,68 @@
+{
+  "name": "cpm9g_rmsnorm_bwd",
+  "description": "CPM-9G RMSNorm backward (top-9, 77.0ms / 1.5%). Production kernels are closed-source ixte fusedGradInputWeights + ComputeGradGammaBeta_opt (SASS only), so per task spec the AKA solution line here is torch.compile-mode PyTorch. Real per-rank dims: [256,1,4096] bf16, eps folded into saved rstd; norm_weight=gamma [4096].",
+  "axes": {
+    "R": {
+      "type": "var",
+      "description": "token rows (seq x mbs)"
+    },
+    "H": {
+      "type": "var",
+      "description": "hidden size"
+    }
+  },
+  "inputs": {
+    "gy": {
+      "dtype": "bfloat16",
+      "shape": [
+        "R",
+        "1",
+        "H"
+      ],
+      "description": "grad of norm output"
+    },
+    "xn": {
+      "dtype": "bfloat16",
+      "shape": [
+        "R",
+        "1",
+        "H"
+      ],
+      "description": "forward-saved normalized input x*rstd"
+    },
+    "rstd": {
+      "dtype": "bfloat16",
+      "shape": [
+        "R",
+        "1",
+        "1"
+      ],
+      "description": "forward-saved positive reciprocal rms"
+    },
+    "norm_weight": {
+      "dtype": "bfloat16",
+      "shape": [
+        "H"
+      ],
+      "description": "RMSNorm gamma"
+    }
+  },
+  "outputs": {
+    "dgrad": {
+      "dtype": "bfloat16",
+      "shape": [
+        "R",
+        "1",
+        "H"
+      ]
+    },
+    "wgrad": {
+      "dtype": "bfloat16",
+      "shape": [
+        "H"
+      ]
+    }
+  },
+  "reference": "import torch\n\n\ndef run(gy, xn, rstd, norm_weight):\n    \"\"\"RMSNorm VJP (matches Megatron/TE FusedRMSNormAffineFunction backward\n    semantics as expressed by model_ops_pytorch RMSNormFunc.backward):\n      dgrad = rstd * (gy*w - xn * mean(xn*gy*w, dim=-1))\n      wgrad = sum_rows(xn * gy)\n    xn (normalized x) and rstd are the forward-saved tensors.\n    \"\"\"\n    gyf, xnf, rstdf, wf = (t.float() for t in (gy, xn, rstd, norm_weight))\n    gyw = gyf * wf\n    dgrad = rstdf * (gyw - xnf * (xnf * gyw).mean(-1, keepdim=True))\n    wgrad = (xnf * gyf).sum(dim=(0, 1))\n    return dgrad.to(gy.dtype), wgrad.to(gy.dtype)\n",
+  "hf_id": null
+}

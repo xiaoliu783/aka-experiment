@@ -1,0 +1,118 @@
+{
+  "version": "v8",
+  "masked": false,
+  "timestamp": "2026-09-20T20:30:45.221709+00:00",
+  "performance": {
+    "latency_us": 11.647499999999999,
+    "latency_us_geomean": 11.647499999999999,
+    "latency_us_arith_mean": 11.647499999999999,
+    "latency_us_by_shape": {
+      "smoke-0": 11.647499999999999
+    },
+    "measurement_scope": "real_evaluator_shapes",
+    "shape_ids_are_opaque": false,
+    "measurement_status": "complete",
+    "measured_shape_count": 1,
+    "expected_shape_count": null,
+    "shape_measurement_repeats": 1,
+    "measurement_subject": "episode_head",
+    "measurement_source": "episode_evaluator_result",
+    "carried_from_version": null,
+    "performance_objective": "shape_speedup_arithmetic_mean",
+    "performance_score": 7.003004936681691,
+    "speedup_vs_ref_mean": 7.003004936681691,
+    "speedup_vs_ref_geomean": null
+  },
+  "optimization": {
+    "action_category": "long_horizon_episode",
+    "action_description": "Episode 7 (full) ran the last-config due-diligence slate on the phase-count/buffering/grid-coverage axes — the only in-Triton configs never officially measured in the join+pf1 16x32x32/w4/s2 structure. E1: incumbent reproduced at 11.6475us (score 7.003, PASS; canonical band 11.576-11.648). E2 compile probe: T1 BK=64/w4 spills catastrophically (338 spills, regs capped 32) — the ep5 BK=64 register wall holds at w4 too, falsified without an official bench; T2 s3 keeps 194regs/0spills but emits distinct PTX; T3 bn16 safe (118regs). E3: T2 num_stages=3 officially 11.584us = -0.55%, inside the +/-0.6% noise band — neutral; stages axis closed for the join structure. E4: T3 BLOCK_N=16 (128 CTAs) officially 13.184us = +13.2% regression — grid-coverage axis closed; 64-CTA 16x32x32 confirmed as the parallelism sweet spot. With ep5s 10 levers and ep6s 5 levers, every axis of the Triton design space around this incumbent is now falsified or neutral including the last unmeasured exact configs. fp16/HFMA2 accumulation remains policy-rejected (precision-margin + numerical-safety gates). The only remaining structural lever is the gated Triton->Gluon conversion (explicit register-fragment management to break the per-chunk stage->barrier->LDS->FFMA chain, bar=6/lds=116 per chunk), not latched this episode. Incumbent kernel.py restored byte-identical; HEAD f537c93 unchanged.",
+    "expected_impact": "episode exploration did not produce a promotable improvement",
+    "risks_and_rollback": "incumbent kernel was preserved"
+  },
+  "profile_evidence": {
+    "tool_used": "episode journal",
+    "evidence_summary": "4 structured experiments",
+    "bottleneck_type": "episode-derived",
+    "evidence_chain": "episode evidence -> terminal handoff -> no promotion"
+  },
+  "experience": {
+    "experiment_count": 4,
+    "recorded_experiment_count": 4,
+    "experiments": [
+      {
+        "index": 1,
+        "name": "E1: incumbent reproduction + mandatory Wiki query",
+        "hypothesis": "incumbent v5 join+prefetch1 16x32x32/w4 reproduces at ~11.6us; environment healthy before due-diligence trials",
+        "change": "no code change; Wiki query + official base-seed evaluator run of HEAD f537c93",
+        "evidence": "official evaluator: PASS 1/1, 11.6475us, score 7.003, max_rel 4.77e-3 — matches canonical v5/v6/v7 band 11.576-11.648. Wiki query wiki-query-9c449225e5ae4b3ebbb33f0e39d26c17 returned ZERO records (4th consecutive empty query for this campaign).",
+        "result": "baseline confirmed at 11.6475us; in-Triton axes closed by ep5/ep6 (tiles/warps/stages/prefetch/unroll/burst/batched-dot/manual-FMA/split-K/cache-mods/masks/pointer-select/compiler-unroll/compiler-pipeline/constexpr). Remaining untried exact configs identified for due diligence: join+pf1+BK=64 at w4 (ep5 rejected BK=64 only at w8; halving serial phase count is a positive mechanism if registers fit), join+pf1+num_stages=3 (stages swept only at u2 officially), BN=16 128-CTA occupancy probe (prior neutral-to-worse)",
+        "decision": "keep_as_best",
+        "timestamp": "2026-09-20T20:23:07.709850+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": 11.6475, \"performance\": \"unknown\"}, \"wiki_query_ids\": [\"wiki-query-9c449225e5ae4b3ebbb33f0e39d26c17\"], \"wiki_usage_status\": \"no_material_use\"}"
+      },
+      {
+        "index": 2,
+        "name": "E2: compile probe — T1 register gate, T2/T3 codegen checks",
+        "hypothesis": "T1 (join+pf1+BK=64,w4) fits the 255-reg wall; T2 (s3) and T3 (bn16) produce safe distinct codegen",
+        "change": "profiles/episode_7/harness/probe_compile.py: launches each variant once, reads compiled n_regs/n_spills/shared + PTX/cubin md5; kernel.py unchanged",
+        "evidence": "probe on V100 sm_70: incumbent 194regs/0spills/shared8192 ptx=b2b4b26af174; T1 bk64_w4 n_regs=32 n_spills=338 shared=16384 (register wall: 4-chunk prefetch buffers + [16,64]x[64,128] join dot exceed the budget even at w4 — ep5s BK=64 rejection at w8 generalizes); T2 s3 194regs/0spills/shared8192 but PTX md5 99e8d87bb62a != incumbent -> num_stages DOES alter codegen on the FMA path, worth an official bench; T3 bn16 118regs/0spills/shared4096, distinct codegen, safe",
+        "result": "T1 falsified by probe (338 spills) without an official run — register-wall precedent holds at w4 too; T2 and T3 proceed to official-evaluator benches",
+        "decision": "reject_and_continue",
+        "timestamp": "2026-09-20T20:28:12.910959+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": null, \"performance\": \"unknown\"}, \"wiki_usage_status\": \"not_queried\"}"
+      },
+      {
+        "index": 3,
+        "name": "E3: T2 join+pf1 num_stages=3 official bench",
+        "hypothesis": "deeper convert_layout scratch buffering (s3) overlaps next-chunk STS with current LDS, cutting the per-chunk serial chain below 11.6475us",
+        "change": "kernel.py one-token: num_stages=2 -> 3 at 16x32x32 w4 (probe: distinct PTX 99e8d87bb62a, 194regs/0spills/shared8192)",
+        "evidence": "official evaluator: PASS 1/1, 11.584us vs E1 baseline 11.6475us same-day = -0.55%, INSIDE the +/-0.6% same-kernel noise band (identical to ep5 .cg outcome); max_rel 4.77e-3 unchanged. Score 6.983 ignored (ref swing).",
+        "result": "not_improved (neutral within noise); stages axis now closed for the join+pf1 structure too; reverted byte-identical",
+        "decision": "reject_and_continue",
+        "timestamp": "2026-09-20T20:28:59.589480+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": 11.584, \"performance\": \"not_improved\"}, \"wiki_usage_status\": \"not_queried\"}"
+      },
+      {
+        "index": 4,
+        "name": "E4: T3 join+pf1 BLOCK_N=16 (128-CTA occupancy probe) official bench",
+        "hypothesis": "128 CTAs cover all 80 SMs and halve per-chunk B-stage size, potentially cutting the serial chain below 11.6475us (prior: neutral-to-worse from tail imbalance + fixed per-chunk costs)",
+        "change": "kernel.py one-token: BLOCK_N=32 -> 16 (probe: 118regs/0spills/shared4096, distinct codegen)",
+        "evidence": "official evaluator: PASS 1/1, 13.184us vs E1 baseline 11.6475us = +13.2% REGRESSION; max_rel 4.77e-3 unchanged. Confirms the prior: halving per-CTA work keeps per-chunk fixed costs (barriers/LDS latency) while 2-CTA SMs serialize the tail; 64-CTA 16x32x32 grid remains the sweet spot. Grid-coverage axis now closed officially.",
+        "result": "not_improved (+13.2%); reverted byte-identical",
+        "decision": "reject_and_continue",
+        "timestamp": "2026-09-20T20:29:40.185825+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": 13.184, \"performance\": \"not_improved\"}, \"wiki_usage_status\": \"not_queried\"}"
+      }
+    ]
+  },
+  "correctness": {
+    "status": "PASS",
+    "max_abs_err": 2.0,
+    "max_rel_err": 0.00476837158203125
+  },
+  "quality_gate": {
+    "result": "FAIL",
+    "failure_reason": "Episode 7 (full) ran the last-config due-diligence slate on the phase-count/buffering/grid-coverage axes — the only in-Triton configs never officially measured in the join+pf1 16x32x32/w4/s2 structure. E1: incumbent reproduced at 11.6475us (score 7.003, PASS; canonical band 11.576-11.648). E2 compile probe: T1 BK=64/w4 spills catastrophically (338 spills, regs capped 32) — the ep5 BK=64 register wall holds at w4 too, falsified without an official bench; T2 s3 keeps 194regs/0spills but emits distinct PTX; T3 bn16 safe (118regs). E3: T2 num_stages=3 officially 11.584us = -0.55%, inside the +/-0.6% noise band — neutral; stages axis closed for the join structure. E4: T3 BLOCK_N=16 (128 CTAs) officially 13.184us = +13.2% regression — grid-coverage axis closed; 64-CTA 16x32x32 confirmed as the parallelism sweet spot. With ep5s 10 levers and ep6s 5 levers, every axis of the Triton design space around this incumbent is now falsified or neutral including the last unmeasured exact configs. fp16/HFMA2 accumulation remains policy-rejected (precision-margin + numerical-safety gates). The only remaining structural lever is the gated Triton->Gluon conversion (explicit register-fragment management to break the per-chunk stage->barrier->LDS->FFMA chain, bar=6/lds=116 per chunk), not latched this episode. Incumbent kernel.py restored byte-identical; HEAD f537c93 unchanged."
+  },
+  "open_directions": [
+    {
+      "direction": "Triton->Gluon conversion once the orchestrator latches the mandatory directive: explicit SMEM/register fragment management to break the per-chunk stage->barrier->LDS->FFMA chain (bar=6, lds=116 per chunk) that Triton 3.5.1 emits on sm_70 — all in-Triton axes now closed across ep5 (staging/tiles), ep6 (codegen), ep7 (phase-count/buffering/grid-coverage configs)",
+      "rationale": "carried from terminal episode journal"
+    },
+    {
+      "direction": "if workload shapes ever grow beyond smoke-0 (128,256,256), re-run the tile search at the new shapes — the 16x32x32/w4 optimum is shape-dependent",
+      "rationale": "carried from terminal episode journal"
+    },
+    {
+      "direction": "root-cause the shared-box probe bimodality (contention flattens medians; only min-times discriminate) before trusting probe-only timing rankings",
+      "rationale": "carried from terminal episode journal"
+    }
+  ],
+  "git_commit_hash": null,
+  "long_horizon": {
+    "status": "pivot",
+    "candidate_commit": null,
+    "mode": "full",
+    "fast_trials": null
+  }
+}

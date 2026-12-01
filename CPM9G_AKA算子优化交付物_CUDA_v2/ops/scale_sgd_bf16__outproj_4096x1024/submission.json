@@ -1,0 +1,25 @@
+{
+  "name": "scale_sgd_bf16__outproj_4096x1024_v0",
+  "definition": "cpm9g_scale_sgd_bf16",
+  "author": "aka-claude-session",
+  "description": "v2 fused scale+sgd+bf16, shape-specialized outproj_4096x1024",
+  "spec": {
+    "languages": [
+      "cuda_cpp"
+    ],
+    "target_hardware": [
+      "LOCAL"
+    ],
+    "entry_point": "kernel.py::run",
+    "dependencies": [
+      "cuda_cpp"
+    ],
+    "destination_passing_style": true
+  },
+  "sources": [
+    {
+      "path": "kernel.py",
+      "content": "\"\"\"v2: restore v0 winner — scalar block=256 fused scale+sgd+bf16 kernel.\nv1 grid-stride template regressed slightly (1.802 vs 1.843). dps style.\n\"\"\"\nimport os\n\nos.environ.setdefault(\"CUDA_HOME\", \"/usr/local/corex\")\n\nimport torch  # noqa: E402,F401\nfrom torch.utils.cpp_extension import load_inline  # noqa: E402\n\n_CPP = (\"void fused_ssb(const torch::Tensor& param, const torch::Tensor& grad,\"\n        \" double lr, double scale, torch::Tensor& master_out,\"\n        \" torch::Tensor& model_out);\")\n\n_CU = r\"\"\"\n#include <torch/extension.h>\n#include <c10/cuda/CUDAStream.h>\n#include <c10/util/BFloat16.h>\n\n__global__ void ssb_k(const float* __restrict__ p,\n                      const float* __restrict__ g,\n                      float lr_s, float* __restrict__ mo,\n                      c10::BFloat16* __restrict__ bo, long n) {\n    long i = (long)blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) {\n        float m = p[i] - lr_s * g[i];\n        mo[i] = m;\n        bo[i] = c10::BFloat16(m);\n    }\n}\n\nvoid fused_ssb(const torch::Tensor& param, const torch::Tensor& grad,\n               double lr, double scale, torch::Tensor& master_out,\n               torch::Tensor& model_out) {\n    const long n = param.numel();\n    ssb_k<<<(n + 255) / 256, 256, 0, c10::cuda::getCurrentCUDAStream()>>>(\n        static_cast<const float*>(param.data_ptr()),\n        static_cast<const float*>(grad.data_ptr()),\n        static_cast<float>(lr * scale),\n        static_cast<float*>(master_out.data_ptr()),\n        static_cast<c10::BFloat16*>(model_out.data_ptr()), n);\n}\n\"\"\"\n\n_mod = load_inline(name=\"cpm9g_scale_sgd_bf16_v0\", cpp_sources=_CPP, cuda_sources=_CU,\n                   functions=[\"fused_ssb\"], extra_cuda_cflags=[\"-O3\"], verbose=False)\n\nrun = _mod.fused_ssb\n"
+    }
+  ]
+}

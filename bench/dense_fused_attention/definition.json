@@ -1,0 +1,64 @@
+{
+  "name": "dense_fused_attention",
+  "description": "Dense Fused Attention",
+  "axes": {
+    "B": {
+      "type": "var",
+      "description": "Batch size"
+    },
+    "H": {
+      "type": "var",
+      "description": "Number of attention heads"
+    },
+    "S": {
+      "type": "var",
+      "description": "Sequence length"
+    },
+    "D": {
+      "type": "var",
+      "description": "Head dimension"
+    }
+  },
+  "inputs": {
+    "q": {
+      "dtype": "float16",
+      "shape": [
+        "B",
+        "H",
+        "S",
+        "D"
+      ]
+    },
+    "k": {
+      "dtype": "float16",
+      "shape": [
+        "B",
+        "H",
+        "S",
+        "D"
+      ]
+    },
+    "v": {
+      "dtype": "float16",
+      "shape": [
+        "B",
+        "H",
+        "S",
+        "D"
+      ]
+    }
+  },
+  "outputs": {
+    "out": {
+      "dtype": "float16",
+      "shape": [
+        "B",
+        "H",
+        "S",
+        "D"
+      ]
+    }
+  },
+  "reference": "import math\nimport torch\n\ndef run(q, k, v):\n    scale = 1.0 / math.sqrt(q.shape[-1])\n    return torch.softmax(torch.matmul(q, k.transpose(-2, -1)) * scale, dim=-1).matmul(v)\n",
+  "hf_id": null
+}

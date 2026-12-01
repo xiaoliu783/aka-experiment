@@ -1,0 +1,25 @@
+{
+  "name": "param_copy_cast__down_4096x3584_v0",
+  "definition": "cpm9g_param_copy_cast",
+  "author": "aka-claude-session",
+  "description": "v2 shape-specialized (down_4096x3584) — 5-round CUDA opt",
+  "spec": {
+    "languages": [
+      "cuda_cpp"
+    ],
+    "target_hardware": [
+      "LOCAL"
+    ],
+    "entry_point": "kernel.py::run",
+    "dependencies": [
+      "cuda_cpp"
+    ],
+    "destination_passing_style": true
+  },
+  "sources": [
+    {
+      "path": "kernel.py",
+      "content": "\"\"\"v2_param_copy_cast_down_4096_3584_v1: param_copy_cast vec=2 block=1024 (v2 shape-specialized CUDA).\"\"\"\nimport os\n\nos.environ.setdefault(\"CUDA_HOME\", \"/usr/local/corex\")\n\nimport torch  # noqa: E402,F401\nfrom torch.utils.cpp_extension import load_inline  # noqa: E402\n\n_CPP = 'void kfun(const torch::Tensor& param_fp32, torch::Tensor& out);'\n\n_CU = '\\n#include <torch/extension.h>\\n#include <c10/cuda/CUDAStream.h>\\n#include <c10/util/BFloat16.h>\\n\\n__global__ void kfun_k(const float* __restrict__ p, c10::BFloat16* __restrict__ o, long n) {\\n    const long stride = (long)gridDim.x * 1024 * 2;\\n    for (long base = ((long)blockIdx.x * 1024) * 2 + threadIdx.x;\\n         base < n; base += stride) {\\n        #pragma unroll\\n        for (int k = 0; k < 2; ++k) {\\n            const long i = base + (long)k * 1024;\\n            if (i < n) { o[i] = c10::BFloat16(p[i]); }\\n        }\\n    }\\n}\\n\\nvoid kfun(const torch::Tensor& param_fp32, torch::Tensor& out) {\\n    const long n = out.numel();\\n    const long chunk = 1024 * 2;\\n    long grid = (n + chunk - 1) / chunk;\\n    const long maxgrid = 65535L * 16;\\n    if (grid > maxgrid) grid = maxgrid;\\n    kfun_k<<<grid, 1024, 0, c10::cuda::getCurrentCUDAStream()>>>(param_fp32.data_ptr<float>(), (c10::BFloat16*)out.data_ptr(), n);\\n}\\n'\n\n_mod = load_inline(name=\"v2_param_copy_cast_down_4096_3584_v1\", cpp_sources=_CPP, cuda_sources=_CU,\n                   functions=[\"kfun\"], extra_cuda_cflags=[\"-O3\"], verbose=False)\n\nrun = _mod.kfun\n"
+    }
+  ]
+}

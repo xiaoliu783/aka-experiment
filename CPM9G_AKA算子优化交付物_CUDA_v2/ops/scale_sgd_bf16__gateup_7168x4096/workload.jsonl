@@ -1,0 +1,1 @@
+{"uuid": "gateup_7168x4096", "axes": {"N": 29360128}, "inputs": {"param": {"type": "random"}, "grad": {"type": "random"}, "lr": {"type": "scalar", "value": 0.1}, "scale": {"type": "scalar", "value": 0.5}}}

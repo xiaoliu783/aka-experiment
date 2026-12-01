@@ -1,0 +1,25 @@
+{
+  "name": "swiglu_triton_a100_production_v1_triton",
+  "definition": "swiglu",
+  "author": "atrex-aka",
+  "description": "V1 framework baseline: self-contained Triton dual-GEMM (gate/up) with fused fp32 silu(gate)*up epilogue; torch used for tensor plumbing only",
+  "spec": {
+    "languages": [
+      "triton"
+    ],
+    "target_hardware": [
+      "LOCAL"
+    ],
+    "entry_point": "kernel.py::run",
+    "dependencies": [
+      "torch",
+      "triton"
+    ],
+    "destination_passing_style": true
+  },
+  "sources": [
+    {
+      "path": "kernel.py"
+    }
+  ]
+}

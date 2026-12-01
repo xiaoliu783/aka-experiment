@@ -1,0 +1,1746 @@
+{
+ "grad_add__down_4096x3584": {
+  "family": "grad_add",
+  "n": 14680064,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 2,
+    "block": 1024,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec2 block1024)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 2,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec2 block1024)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec1 block1024)"
+   }
+  }
+ },
+ "grad_add__embed_29925x4096": {
+  "family": "grad_add",
+  "n": 122572800,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec1 block1024)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec1 block1024)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec1 block1024)"
+   }
+  }
+ },
+ "grad_add__gateup_7168x4096": {
+  "family": "grad_add",
+  "n": 29360128,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 512,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec1 block512)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 512,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec1 block512)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec1 block1024)"
+   }
+  }
+ },
+ "grad_add__norm_4096": {
+  "family": "grad_add",
+  "n": 4096,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 2,
+    "block": 1024,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec2 block1024)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 2,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec2 block1024)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec1 block1024)"
+   }
+  }
+ },
+ "grad_add__outproj_4096x1024": {
+  "family": "grad_add",
+  "n": 4194304,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec1 block1024)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec1 block1024)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec1 block1024)"
+   }
+  }
+ },
+ "grad_add__qkv_3072x4096": {
+  "family": "grad_add",
+  "n": 12582912,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec1 block1024)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec1 block1024)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec1 block1024)"
+   }
+  }
+ },
+ "grad_fill__embed_29925x4096": {
+  "family": "grad_fill",
+  "n": 122572800,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 2,
+    "block": 1024,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec2 block1024)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 2,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec2 block1024)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 8,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec8 block1024)"
+   }
+  }
+ },
+ "grad_fill__misc_264": {
+  "family": "grad_fill",
+  "n": 264,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 4,
+    "block": 512,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec4 block512)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 4,
+    "block": 512,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec4 block512)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 8,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec8 block1024)"
+   }
+  }
+ },
+ "grad_fill__norm_4096": {
+  "family": "grad_fill",
+  "n": 4096,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 4,
+    "block": 1024,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec4 block1024)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 4,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec4 block1024)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 8,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec8 block1024)"
+   }
+  }
+ },
+ "grad_fill__scalar_1": {
+  "family": "grad_fill",
+  "n": 1,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 4,
+    "block": 512,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec4 block512)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 4,
+    "block": 512,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec4 block512)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 8,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec8 block1024)"
+   }
+  }
+ },
+ "grad_l2norm__down_4096x3584": {
+  "family": "grad_l2norm",
+  "n": 14680064,
+  "rounds": {
+   "v0": {
+    "kind": "l2",
+    "block": 256,
+    "nb": 512,
+    "vec": 1,
+    "variant": "std",
+    "cat": "seed",
+    "desc": "v0 种子：两段式归约朴素移植 (block256 nb512)"
+   },
+   "v1": {
+    "kind": "l2",
+    "block": 512,
+    "nb": 2048,
+    "vec": 1,
+    "variant": "std",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (block512 nb2048 vec1)"
+   },
+   "v2": {
+    "kind": "l2",
+    "block": 512,
+    "nb": 2048,
+    "vec": 4,
+    "variant": "std",
+    "cat": "vectorize",
+    "desc": "v2 stage1 向量化 vec4 (block512 nb2048)"
+   },
+   "v3": {
+    "kind": "l2_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (block/nb 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "l2",
+    "block": 512,
+    "nb": 2048,
+    "vec": 2,
+    "variant": "ilp2",
+    "cat": "ilp",
+    "desc": "v4 stage1 双累加器 ILP2 (block512 nb2048)"
+   }
+  }
+ },
+ "grad_l2norm__embed_29925x4096": {
+  "family": "grad_l2norm",
+  "n": 122572800,
+  "rounds": {
+   "v0": {
+    "kind": "l2",
+    "block": 256,
+    "nb": 512,
+    "vec": 1,
+    "variant": "std",
+    "cat": "seed",
+    "desc": "v0 种子：两段式归约朴素移植 (block256 nb512)"
+   },
+   "v1": {
+    "kind": "l2",
+    "block": 1024,
+    "nb": 4096,
+    "vec": 1,
+    "variant": "std",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (block1024 nb4096 vec1)"
+   },
+   "v2": {
+    "kind": "l2",
+    "block": 1024,
+    "nb": 4096,
+    "vec": 4,
+    "variant": "std",
+    "cat": "vectorize",
+    "desc": "v2 stage1 向量化 vec4 (block1024 nb4096)"
+   },
+   "v3": {
+    "kind": "l2_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (block/nb 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "l2",
+    "block": 1024,
+    "nb": 4096,
+    "vec": 2,
+    "variant": "ilp2",
+    "cat": "ilp",
+    "desc": "v4 stage1 双累加器 ILP2 (block1024 nb4096)"
+   }
+  }
+ },
+ "grad_l2norm__gateup_7168x4096": {
+  "family": "grad_l2norm",
+  "n": 29360128,
+  "rounds": {
+   "v0": {
+    "kind": "l2",
+    "block": 256,
+    "nb": 512,
+    "vec": 1,
+    "variant": "std",
+    "cat": "seed",
+    "desc": "v0 种子：两段式归约朴素移植 (block256 nb512)"
+   },
+   "v1": {
+    "kind": "l2",
+    "block": 1024,
+    "nb": 1024,
+    "vec": 1,
+    "variant": "std",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (block1024 nb1024 vec1)"
+   },
+   "v2": {
+    "kind": "l2",
+    "block": 1024,
+    "nb": 1024,
+    "vec": 4,
+    "variant": "std",
+    "cat": "vectorize",
+    "desc": "v2 stage1 向量化 vec4 (block1024 nb1024)"
+   },
+   "v3": {
+    "kind": "l2_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (block/nb 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "l2",
+    "block": 1024,
+    "nb": 1024,
+    "vec": 2,
+    "variant": "ilp2",
+    "cat": "ilp",
+    "desc": "v4 stage1 双累加器 ILP2 (block1024 nb1024)"
+   }
+  }
+ },
+ "grad_l2norm__norm_4096": {
+  "family": "grad_l2norm",
+  "n": 4096,
+  "rounds": {
+   "v0": {
+    "kind": "l2",
+    "block": 256,
+    "nb": 512,
+    "vec": 1,
+    "variant": "std",
+    "cat": "seed",
+    "desc": "v0 种子：两段式归约朴素移植 (block256 nb512)"
+   },
+   "v1": {
+    "kind": "l2",
+    "block": 1024,
+    "nb": 1,
+    "vec": 4,
+    "variant": "std",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (block1024 nb1 vec4)"
+   },
+   "v2": {
+    "kind": "l2",
+    "block": 1024,
+    "nb": 1,
+    "vec": 4,
+    "variant": "std",
+    "cat": "vectorize",
+    "desc": "v2 stage1 向量化 vec4 (block1024 nb1)"
+   },
+   "v3": {
+    "kind": "l2_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (block/nb 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "l2",
+    "block": 1024,
+    "nb": 1,
+    "vec": 2,
+    "variant": "ilp2",
+    "cat": "ilp",
+    "desc": "v4 stage1 双累加器 ILP2 (block1024 nb1)"
+   }
+  }
+ },
+ "grad_l2norm__outproj_4096x1024": {
+  "family": "grad_l2norm",
+  "n": 4194304,
+  "rounds": {
+   "v0": {
+    "kind": "l2",
+    "block": 256,
+    "nb": 512,
+    "vec": 1,
+    "variant": "std",
+    "cat": "seed",
+    "desc": "v0 种子：两段式归约朴素移植 (block256 nb512)"
+   },
+   "v1": {
+    "kind": "l2",
+    "block": 256,
+    "nb": 512,
+    "vec": 1,
+    "variant": "std",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (block256 nb512 vec1)"
+   },
+   "v2": {
+    "kind": "l2",
+    "block": 256,
+    "nb": 512,
+    "vec": 4,
+    "variant": "std",
+    "cat": "vectorize",
+    "desc": "v2 stage1 向量化 vec4 (block256 nb512)"
+   },
+   "v3": {
+    "kind": "l2_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (block/nb 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "l2",
+    "block": 256,
+    "nb": 512,
+    "vec": 2,
+    "variant": "ilp2",
+    "cat": "ilp",
+    "desc": "v4 stage1 双累加器 ILP2 (block256 nb512)"
+   }
+  }
+ },
+ "grad_l2norm__qkv_3072x4096": {
+  "family": "grad_l2norm",
+  "n": 12582912,
+  "rounds": {
+   "v0": {
+    "kind": "l2",
+    "block": 256,
+    "nb": 512,
+    "vec": 1,
+    "variant": "std",
+    "cat": "seed",
+    "desc": "v0 种子：两段式归约朴素移植 (block256 nb512)"
+   },
+   "v1": {
+    "kind": "l2",
+    "block": 256,
+    "nb": 512,
+    "vec": 1,
+    "variant": "std",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (block256 nb512 vec1)"
+   },
+   "v2": {
+    "kind": "l2",
+    "block": 256,
+    "nb": 512,
+    "vec": 4,
+    "variant": "std",
+    "cat": "vectorize",
+    "desc": "v2 stage1 向量化 vec4 (block256 nb512)"
+   },
+   "v3": {
+    "kind": "l2_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (block/nb 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "l2",
+    "block": 256,
+    "nb": 512,
+    "vec": 2,
+    "variant": "ilp2",
+    "cat": "ilp",
+    "desc": "v4 stage1 双累加器 ILP2 (block256 nb512)"
+   }
+  }
+ },
+ "grad_scale__down_4096x3584": {
+  "family": "grad_scale",
+  "n": 14680064,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 512,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec1 block512)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 512,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec1 block512)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec1 block1024)"
+   }
+  }
+ },
+ "grad_scale__embed_29925x4096": {
+  "family": "grad_scale",
+  "n": 122572800,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec1 block256)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec1 block256)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec1 block1024)"
+   }
+  }
+ },
+ "grad_scale__gateup_7168x4096": {
+  "family": "grad_scale",
+  "n": 29360128,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec1 block256)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec1 block256)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec1 block1024)"
+   }
+  }
+ },
+ "grad_scale__norm_4096": {
+  "family": "grad_scale",
+  "n": 4096,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 2,
+    "block": 1024,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec2 block1024)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 2,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec2 block1024)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec1 block1024)"
+   }
+  }
+ },
+ "grad_scale__outproj_4096x1024": {
+  "family": "grad_scale",
+  "n": 4194304,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 8,
+    "block": 1024,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec8 block1024)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 8,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec8 block1024)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec1 block1024)"
+   }
+  }
+ },
+ "grad_scale__qkv_3072x4096": {
+  "family": "grad_scale",
+  "n": 12582912,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec1 block1024)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec1 block1024)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec1 block1024)"
+   }
+  }
+ },
+ "param_copy_cast__down_4096x3584": {
+  "family": "param_copy_cast",
+  "n": 14680064,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 2,
+    "block": 1024,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec2 block1024)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 2,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec2 block1024)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 8,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec8 block1024)"
+   }
+  }
+ },
+ "param_copy_cast__embed_29925x4096": {
+  "family": "param_copy_cast",
+  "n": 122572800,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 8,
+    "block": 512,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec8 block512)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 8,
+    "block": 512,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec8 block512)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 8,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec8 block1024)"
+   }
+  }
+ },
+ "param_copy_cast__gateup_7168x4096": {
+  "family": "param_copy_cast",
+  "n": 29360128,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 2,
+    "block": 512,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec2 block512)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 2,
+    "block": 512,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec2 block512)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 8,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec8 block1024)"
+   }
+  }
+ },
+ "param_copy_cast__norm_4096": {
+  "family": "param_copy_cast",
+  "n": 4096,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 2,
+    "block": 1024,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec2 block1024)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 2,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec2 block1024)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 8,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec8 block1024)"
+   }
+  }
+ },
+ "param_copy_cast__outproj_4096x1024": {
+  "family": "param_copy_cast",
+  "n": 4194304,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 8,
+    "block": 256,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec8 block256)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 8,
+    "block": 256,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec8 block256)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 8,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec8 block1024)"
+   }
+  }
+ },
+ "param_copy_cast__qkv_3072x4096": {
+  "family": "param_copy_cast",
+  "n": 12582912,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 4,
+    "block": 512,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec4 block512)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 4,
+    "block": 512,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec4 block512)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 8,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec8 block1024)"
+   }
+  }
+ },
+ "scale_sgd_bf16__down_4096x3584": {
+  "family": "scale_sgd_bf16",
+  "n": 14680064,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 512,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec1 block512)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 512,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec1 block512)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 4,
+    "block": 512,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec4 block512)"
+   }
+  }
+ },
+ "scale_sgd_bf16__embed_29925x4096": {
+  "family": "scale_sgd_bf16",
+  "n": 122572800,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec1 block1024)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec1 block1024)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 4,
+    "block": 512,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec4 block512)"
+   }
+  }
+ },
+ "scale_sgd_bf16__gateup_7168x4096": {
+  "family": "scale_sgd_bf16",
+  "n": 29360128,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 512,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec1 block512)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 512,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec1 block512)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 4,
+    "block": 512,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec4 block512)"
+   }
+  }
+ },
+ "scale_sgd_bf16__norm_4096": {
+  "family": "scale_sgd_bf16",
+  "n": 4096,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 2,
+    "block": 1024,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec2 block1024)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 2,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec2 block1024)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 4,
+    "block": 512,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec4 block512)"
+   }
+  }
+ },
+ "scale_sgd_bf16__outproj_4096x1024": {
+  "family": "scale_sgd_bf16",
+  "n": 4194304,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec1 block1024)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec1 block1024)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 4,
+    "block": 512,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec4 block512)"
+   }
+  }
+ },
+ "scale_sgd_bf16__qkv_3072x4096": {
+  "family": "scale_sgd_bf16",
+  "n": 12582912,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 512,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec1 block512)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 512,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec1 block512)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 4,
+    "block": 512,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec4 block512)"
+   }
+  }
+ },
+ "sgd_update__down_4096x3584": {
+  "family": "sgd_update",
+  "n": 14680064,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec1 block256)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec1 block256)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec1 block1024)"
+   }
+  }
+ },
+ "sgd_update__embed_29925x4096": {
+  "family": "sgd_update",
+  "n": 122572800,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 8,
+    "block": 1024,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec8 block1024)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 8,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec8 block1024)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec1 block1024)"
+   }
+  }
+ },
+ "sgd_update__gateup_7168x4096": {
+  "family": "sgd_update",
+  "n": 29360128,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 512,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec1 block512)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 512,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec1 block512)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec1 block1024)"
+   }
+  }
+ },
+ "sgd_update__norm_4096": {
+  "family": "sgd_update",
+  "n": 4096,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec1 block1024)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec1 block1024)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec1 block1024)"
+   }
+  }
+ },
+ "sgd_update__outproj_4096x1024": {
+  "family": "sgd_update",
+  "n": 4194304,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec1 block256)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec1 block256)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec1 block1024)"
+   }
+  }
+ },
+ "sgd_update__qkv_3072x4096": {
+  "family": "sgd_update",
+  "n": 12582912,
+  "rounds": {
+   "v0": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "seed",
+    "desc": "v0 种子：naive 1T/elem 移植 (vec1 block256)"
+   },
+   "v1": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "stride",
+    "cat": "config_bake",
+    "desc": "v1 固化离线扫描最优 (vec1 block256)"
+   },
+   "v2": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 256,
+    "variant": "exact",
+    "cat": "launch",
+    "desc": "v2 精确 grid 直接索引、去 grid-stride 循环 (vec1 block256)"
+   },
+   "v3": {
+    "kind": "flat_sweep",
+    "cat": "local_sweep",
+    "desc": "v3 邻域复扫 (vec/block 网格, 200rep median)"
+   },
+   "v4": {
+    "kind": "flat",
+    "vec": 1,
+    "block": 1024,
+    "variant": "exact",
+    "cat": "structural",
+    "desc": "v4 结构变体+精确grid (vec1 block1024)"
+   }
+  }
+ }
+}

@@ -1,0 +1,122 @@
+{
+  "version": "v5",
+  "masked": false,
+  "timestamp": "2026-09-20T19:02:39.973676+00:00",
+  "performance": {
+    "latency_us": 11.57577608629331,
+    "latency_us_geomean": 11.57577608629331,
+    "latency_us_arith_mean": 11.504,
+    "latency_us_by_shape": {
+      "smoke-0": 11.57577608629331
+    },
+    "measurement_scope": "real_evaluator_shapes",
+    "shape_ids_are_opaque": false,
+    "measurement_status": "complete",
+    "measured_shape_count": 1,
+    "expected_shape_count": null,
+    "shape_measurement_repeats": 2,
+    "measurement_subject": "candidate",
+    "measurement_source": "authoritative_verification",
+    "comparison_method": "same_allocation_abba",
+    "carried_from_version": null,
+    "performance_objective": "shape_speedup_arithmetic_mean",
+    "performance_score": 7.039080112125356,
+    "speedup_vs_ref_mean": 7.039080112125356,
+    "speedup_vs_ref_geomean": null,
+    "tflops_peak_utilization_pct": null,
+    "bandwidth_peak_utilization_pct": null,
+    "authoritative_improvement_pct": 82.5983788811737
+  },
+  "optimization": {
+    "action_category": "long_horizon_episode",
+    "action_description": "join-fusion + prefetch1 (16x32x32, w4, s2) halves per-chunk SMEM staging/barriers: official evaluator 20.992us -> 11.648us, score 3.845 -> 7.622, multi-seed 5 ALL PASS (worst rel 4.77e-3)",
+    "expected_impact": "independently verified incumbent/candidate latency reduction",
+    "risks_and_rollback": "candidate retained on isolated episode branch"
+  },
+  "profile_evidence": {
+    "tool_used": "episode-owned profiler evidence plus supervisor ABBA",
+    "evidence_summary": "4 structured experiments",
+    "bottleneck_type": "episode-derived",
+    "evidence_chain": "episode evidence -> candidate -> independent ABBA -> promotion"
+  },
+  "experience": {
+    "experiment_count": 4,
+    "recorded_experiment_count": 4,
+    "experiments": [
+      {
+        "index": 1,
+        "name": "E1: reconstruct incumbent + evaluator methodology localization",
+        "hypothesis": "incumbent v4 (16x32x32 unroll2 w2 s3) reproduces; identifying the exact timing methodology picks the lever class",
+        "change": "no code change; static inspection of sol-execbench timing path + official base-seed evaluator run of incumbent",
+        "evidence": "official evaluator: PASS 1/1, 20.992us, score 3.845 (v4 authoritative 20.96/3.887 -> reproducible). sol-execbench time_runnable: methodology=cupti (pure GPU kernel-activity span), cold_l2_cache=True (2x L2 zeroed per iteration), median of 50, warmup 10, ShiftingMemoryPoolAllocator fresh pointers per iteration. Python launch overhead is EXCLUDED from the metric -> fast-launcher lever is dead; cold-L2 serial memory-latency chain inside the kernel is the target. Kernel warm ~14.3us (ep3 graph replay) vs evaluator ~21us -> ~6.7us cold-L2 serialization penalty. Wiki query returned zero records.",
+        "result": "baseline confirmed; direction = maximize load-level parallelism / eliminate serialized staging phases under cold L2 (full-K single-phase burst, register prefetch pipeline)",
+        "decision": "keep_as_best",
+        "timestamp": "2026-09-20T18:21:14.138711+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": 20.992, \"performance\": \"unknown\"}, \"wiki_query_ids\": [\"wiki-query-fc47e5dc282b4dcebeab369c19c238c0\"], \"wiki_usage_status\": \"no_material_use\"}"
+      },
+      {
+        "index": 2,
+        "name": "E2: probe driver v1 (event timing) + full-K single-phase register wall",
+        "hypothesis": "full-K single-phase (BK=256) eliminates serialized staging phases, issuing the whole cold-L2 fetch as one burst",
+        "change": "probe-only variants in profiles/episode_4/harness/bench.py: fullK 16x32x256 w2/w4/w8, fullK 16x16x256 w4, halfK 16x32x128 w2/w4, prefetch BK=64/32, u2-s1; timed with plain CUDA events + cold-L2 zeroing",
+        "evidence": "register/spill stats from compiled probes: fullK w4 1326 spills, w2 2706, w8 970, 16x16 w4 1004; halfK128 w4 255regs+132 spills; prefetch BK=64 770 spills; prefetch BK=32 228 regs 0 spills (fits); incumbent u2 255 regs 0 spills. Absolute timings unusable: plain event loop is CPU-dispatch-bound on this box (GPU drains queue; identical math measured 92us direct vs 219us via run() wrapper). Conclusion: on sm_70 without cp.async, tl.load stages through registers, so in-flight bytes are capped by the 255-reg budget at ~2 chunks of 16x32x32; full-K single-phase is register-infeasible in Triton 3.5.1",
+        "result": "full-K direction FALSIFIED by register wall; prefetch BK=32 (228 regs) is the only new config that fits; driver rewritten with CUDA-graph replay timing to isolate GPU time from CPU dispatch",
+        "decision": "reject_and_continue",
+        "timestamp": "2026-09-20T18:26:36.752121+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"unknown\", \"kernel_hash\": \"\", \"latency_us\": null, \"performance\": \"unknown\"}, \"wiki_usage_status\": \"not_queried\"}"
+      },
+      {
+        "index": 3,
+        "name": "E3: calibrated graph-replay probe + join-fusion discovery",
+        "hypothesis": "halving per-chunk staging barriers by fusing gate/up into ONE [BK,2BN] dot (tl.join/permute/reshape of the two weight tiles) cuts the serial phase cost that dominates the cold-L2 evaluator metric",
+        "change": "probe-only: bench.py v3 with CUDA-graph cold/warm timing (calibrated: incumbent k_cold 20.08-20.10 in-job vs 20.99 official); added MODE variants including join-fusion u1",
+        "evidence": "graph-cold k_cold us: incumbent u2 16x32x32 w2 s3 = 20.08; u1 s3 = 21.77; u2 s1/s2 = 20.26/20.30 (stages ~neutral at u2); prefetch1 s1 = 19.54; prefetch2 = 25.44 (12 spills); u3 = 24.30 (46 spills); u4 16x16 = 33.36; u2 16x16 = 46.34; BK=64 u1/u2 = 248/265 (702/1114 spills, pathological); 32x32 w4 u2 = 32.93; join-fusion u1 16x32x32 w2 s3 = 16.74us (202 regs, 0 spills, 8KB SMEM, max_rel 4.97e-4) = -3.34us / -16.6% vs incumbent",
+        "result": "join-fusion is a large win in-probe; unroll/stages/prefetch levers are all secondary. Mechanism: one dot per chunk halves convert_layout(SMEM)+barrier sequences vs two dots. Next: join+u2 / join+prefetch / join u3 / tile variants + PTX mix evidence",
+        "decision": "keep_as_best",
+        "timestamp": "2026-09-20T18:40:04.279656+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": 16.74, \"performance\": \"improved\"}, \"wiki_usage_status\": \"not_queried\"}"
+      },
+      {
+        "index": 4,
+        "name": "E4: join+prefetch1 candidate (16x32x32 w4 s2) — official evaluator",
+        "hypothesis": "join-fusion + prefetch1 at w4 transfers the probe win (graph-cold 10.6-12.3us vs incumbent 20.0-20.1) to the official CUPTI cold-L2 metric",
+        "change": "kernel.py rewritten: one [BK,2BN] joined dot per K-chunk (tl.join/permute/reshape; de-interleave via reshape/split), software prefetch distance 1, tiles 16x32x32, warps=4, stages=2; fp32 accumulation, per-element K-order identical to u1 form",
+        "evidence": "official base-seed evaluator: PASS 1/1, latency 11.648us (incumbent 20.992us, -44.5%), score 7.622 (incumbent 3.845), max_rel_err 4.77e-3 (incumbent band 4.77e-3-5.34e-3; tolerance margin unchanged). Probe PTX: bar 14->6, ld 274->127 vs non-join form. Probe cross-job variance for w4 join variants (11.9-18.3us) noted; official evaluator stable (20.96/20.99/21.02 across episodes) and shows 11.648.",
+        "result": "improved strongly: 20.992 -> 11.648us official (-44.5%), score 3.845 -> 7.622 (+98%). Multi-seed 5 gate running.",
+        "decision": "keep_as_best",
+        "timestamp": "2026-09-20T18:53:52.619888+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": 11.648, \"performance\": \"improved\"}, \"wiki_usage_status\": \"not_queried\"}"
+      }
+    ]
+  },
+  "correctness": {
+    "status": "PASS",
+    "max_abs_err": 2.0,
+    "max_rel_err": 0.00476837158203125
+  },
+  "quality_gate": {
+    "result": "PASS",
+    "failure_reason": null
+  },
+  "open_directions": [
+    {
+      "direction": "Triton->Gluon conversion once orchestrator latches the directive (register-wall bypass via cp.async/TMA-style staging)",
+      "rationale": "carried from terminal episode journal"
+    },
+    {
+      "direction": "root-cause w4 join-variant cross-job probe bimodality (11.9-18.3us) before relying on probe-only ranking",
+      "rationale": "carried from terminal episode journal"
+    },
+    {
+      "direction": "explore larger BN=64 joined tiles or 2-CTA K-split within the 255-reg budget",
+      "rationale": "carried from terminal episode journal"
+    }
+  ],
+  "git_commit_hash": "43068c244593eda529ab6657157472385ea6b221",
+  "long_horizon": {
+    "status": "candidate_ready",
+    "mode": "full",
+    "verification": "abba",
+    "fast_trials": null
+  }
+}

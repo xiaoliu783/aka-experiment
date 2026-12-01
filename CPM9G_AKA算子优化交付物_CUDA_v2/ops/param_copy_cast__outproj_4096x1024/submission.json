@@ -1,0 +1,25 @@
+{
+  "name": "param_copy_cast__outproj_4096x1024_v0",
+  "definition": "cpm9g_param_copy_cast",
+  "author": "aka-claude-session",
+  "description": "v2 shape-specialized (outproj_4096x1024) — 5-round CUDA opt",
+  "spec": {
+    "languages": [
+      "cuda_cpp"
+    ],
+    "target_hardware": [
+      "LOCAL"
+    ],
+    "entry_point": "kernel.py::run",
+    "dependencies": [
+      "cuda_cpp"
+    ],
+    "destination_passing_style": true
+  },
+  "sources": [
+    {
+      "path": "kernel.py",
+      "content": "\"\"\"v3: ILP4 cast-copy — 4 scalar fp32->bf16 conversions per thread. Probe on\nivcore11 (122M elems): scalar-1T 978 GB/s, ILP4 1179 (aten copy_ 1176);\nwrite-heavy path needs ILP, plain float4/vec intrinsics don't help here.\"\"\"\nimport os\n\nos.environ.setdefault(\"CUDA_HOME\", \"/usr/local/corex\")\n\nimport torch  # noqa: E402,F401\nfrom torch.utils.cpp_extension import load_inline  # noqa: E402\n\n_CPP = \"void copy_out(const torch::Tensor& src_fp32, torch::Tensor& dst_bf16);\"\n\n_CU = r\"\"\"\n#include <torch/extension.h>\n#include <c10/cuda/CUDAStream.h>\n#include <c10/util/BFloat16.h>\n\n__global__ void copy_k(const float* __restrict__ s,\n                       c10::BFloat16* __restrict__ d, long n) {\n    const long base = ((long)blockIdx.x * blockDim.x) * 4 + threadIdx.x;\n    #pragma unroll\n    for (int k = 0; k < 4; k++) {\n        const long i = base + (long)k * blockDim.x;\n        if (i < n) d[i] = c10::BFloat16(s[i]);\n    }\n}\n\nvoid copy_out(const torch::Tensor& src_fp32, torch::Tensor& dst_bf16) {\n    const long n = dst_bf16.numel();\n    copy_k<<<(n + 1023) / 1024, 256, 0, c10::cuda::getCurrentCUDAStream()>>>(\n        static_cast<const float*>(src_fp32.data_ptr()),\n        static_cast<c10::BFloat16*>(dst_bf16.data_ptr()), n);\n}\n\"\"\"\n\n_mod = load_inline(name=\"cpm9g_param_copy_cast_v3\", cpp_sources=_CPP,\n                   cuda_sources=_CU, functions=[\"copy_out\"],\n                   extra_cuda_cflags=[\"-O3\"], verbose=False)\n\nrun = _mod.copy_out\n"
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+ "name": "cpm9g_resid_rmsnorm",
+ "description": "CPM-9G fused residual-add + RMSNorm forward: sum = x + residual; normed = rmsnorm(sum)*w. One kernel replaces the unfused pair (bda elementwise add + ixte rms_forward_affine) at both transformer sites (post-attn bda -> pre-mlp norm; post-mlp bda -> next input norm / final LN). Real per-rank dims [256,1,4096] bf16, eps=1e-5. ixte ships a fused equivalent (rms_pre_norm_residual) that production does NOT enable; v2 A/B baseline is the fully unfused production path.",
+ "axes": {
+  "R": {
+   "type": "var",
+   "description": "token rows (seq x mbs)"
+  },
+  "H": {
+   "type": "var",
+   "description": "hidden size"
+  }
+ },
+ "inputs": {
+  "x": {
+   "dtype": "bfloat16",
+   "shape": [
+    "R",
+    "1",
+    "H"
+   ],
+   "description": "sublayer output (bda input)"
+  },
+  "residual": {
+   "dtype": "bfloat16",
+   "shape": [
+    "R",
+    "1",
+    "H"
+   ],
+   "description": "residual stream"
+  },
+  "weight": {
+   "dtype": "bfloat16",
+   "shape": [
+    "H"
+   ],
+   "description": "RMSNorm gamma"
+  },
+  "eps": {
+   "dtype": "float32",
+   "shape": null,
+   "description": "norm epsilon"
+  }
+ },
+ "outputs": {
+  "normed": {
+   "dtype": "bfloat16",
+   "shape": [
+    "R",
+    "1",
+    "H"
+   ]
+  },
+  "sum_out": {
+   "dtype": "bfloat16",
+   "shape": [
+    "R",
+    "1",
+    "H"
+   ]
+  }
+ },
+ "reference": "import torch\n\n\ndef run(x, residual, weight, eps):\n    s = x.float() + residual.float()\n    inv = torch.rsqrt(s.pow(2).mean(-1, keepdim=True) + eps)\n    normed = (s * inv * weight.float()).to(x.dtype)\n    return normed, s.to(x.dtype)\n",
+ "hf_id": null
+}

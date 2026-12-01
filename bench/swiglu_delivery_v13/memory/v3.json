@@ -1,0 +1,137 @@
+{
+  "version": "v3",
+  "masked": false,
+  "timestamp": "2026-09-20T17:12:24.701140+00:00",
+  "performance": {
+    "latency_us": 22.608,
+    "latency_us_geomean": 22.608,
+    "latency_us_arith_mean": 22.608,
+    "latency_us_by_shape": {
+      "smoke-0": 22.608
+    },
+    "measurement_scope": "real_evaluator_shapes",
+    "shape_ids_are_opaque": false,
+    "measurement_status": "complete",
+    "measured_shape_count": 1,
+    "expected_shape_count": null,
+    "shape_measurement_repeats": 1,
+    "measurement_subject": "candidate",
+    "measurement_source": "episode_evaluator_result",
+    "comparison_method": "single_candidate_vs_canonical_incumbent",
+    "carried_from_version": null,
+    "performance_objective": "shape_speedup_arithmetic_mean",
+    "performance_score": 4.036756900212314,
+    "speedup_vs_ref_mean": 4.036756900212314,
+    "speedup_vs_ref_geomean": null,
+    "tflops_peak_utilization_pct": null,
+    "bandwidth_peak_utilization_pct": null,
+    "authoritative_improvement_pct": 51.148682576048586
+  },
+  "optimization": {
+    "action_category": "fast_long_horizon_episode",
+    "action_description": "5/5 fast trials completed on real arch sm_70. Selected trial 2 (16x32x32 tiles, num_warps=2, stages=3): incumbent 35.6155us/score 2.67072 -> 22.608us/score 4.03676 (-36.5% latency, +51% score) on smoke-0 (M=128,K=256,N=256). Mechanism: warp-slot-limited CTA residency - 2-warp CTAs at 16x32 pack far better per SM with 16 acc regs/thread, safely under the ~64 regs/thread spill threshold mapped in v2. Falsified: warps=1 (trial 3, +70%, per-warp register/issue bound), BLOCK_N=16 (trial 4, +50%, x re-load traffic and thin N fragments outweigh residency), constexpr mask elision (trial 5, latency-identical 22.62us; its higher 4.387 score is reference-timing noise - ref swung 91->99us between runs). Trial 1 (BLOCK_M 32->16, 34.2us) was a stepping stone subsumed by trial 2. GPU Wiki returned zero records (query wiki-query-f81d0613699f494d9d780ff8f495b148). Both external plan reviewers disabled by fast-episode configuration; plans intentionally unreviewed. Selection commit 1071069b restores the exact evaluated trial-2 bytes (diff-verified).",
+    "expected_impact": "best of 5 evaluator-backed trials against canonical incumbent",
+    "risks_and_rollback": "candidate retained on isolated episode branch"
+  },
+  "profile_evidence": {
+    "tool_used": "none (fast mode)",
+    "evidence_summary": "5 structured experiments",
+    "bottleneck_type": "not_profiled_fast_mode",
+    "evidence_chain": "5 reviewed plan -> implementation -> evaluator trials -> best-candidate promotion"
+  },
+  "experience": {
+    "experiment_count": 5,
+    "recorded_experiment_count": 5,
+    "experiments": [
+      {
+        "index": 1,
+        "name": "fast trial 1: plan -> implement -> evaluator",
+        "hypothesis": "halving BLOCK_M 32->16 doubles CTA count 32->64 and halves per-thread accumulator regs 16->8, lifting occupancy on the parallelism-bound smoke-0 shape (32 CTAs of 4 warps on ~80-SM sm_70)",
+        "change": "kernel.py run(): BLOCK_M 32->16 ONLY; BLOCK_N=32, BLOCK_K=32, warps=4, stages=3, body byte-identical to incumbent; incumbent state at episode start: best_commit=e882012c1f0c0352b9dedeb8ff0187f35b6cccd5 best_score=2.6707192093330154 best_latency_us=35.6155",
+        "evidence": "official base-seed evaluator: PASS 1/1, latency 34.208us, score 2.687061506080449 (ref 92us this run); committed as e56659f121495bc710febb82e3aebcbc128715fe and published for policy review",
+        "result": "improved: 35.6155us -> 34.208us (-4.0%), score 2.67072 -> 2.68706. Occupancy hypothesis supported modestly. New best_commit=e56659f121495bc710febb82e3aebcbc128715fe best_score=2.687061506080449 best_latency_us=34.208. Plan intentionally unreviewed: Codex and Qoder disabled by fast-episode configuration",
+        "decision": "keep_as_best",
+        "timestamp": "2026-09-20T16:59:36.118350+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": 34.208, \"performance\": \"improved\"}, \"wiki_query_ids\": [\"wiki-query-f81d0613699f494d9d780ff8f495b148\"], \"wiki_usage_status\": \"no_material_use\"}"
+      },
+      {
+        "index": 2,
+        "name": "fast trial 2: plan -> implement -> evaluator",
+        "hypothesis": "num_warps 4->2 doubles per-thread acc regs (8->16, still far below spilling regime) while halving warp count per CTA; more CTAs co-resident per SM and cheaper 2-warp barriers cut latency below 34.208us",
+        "change": "kernel.py run(): num_warps=4 -> 2 ONLY on trial-1 best (16x32x32, stages=3); body byte-identical",
+        "evidence": "official base-seed evaluator: PASS 1/1, latency 22.608us, score 4.036756900212314; committed and published for policy review",
+        "result": "improved strongly: 34.208us -> 22.608us (-33.9%), score 2.68706 -> 4.03676. CTA-packing/barrier hypothesis CONFIRMED - warp-slot-limited residency was the dominant remaining cost. New best_commit=trial2 HEAD best_score=4.036756900212314 best_latency_us=22.608. Plan intentionally unreviewed: Codex and Qoder disabled by fast-episode configuration",
+        "decision": "keep_as_best",
+        "timestamp": "2026-09-20T17:02:20.689377+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": 22.608, \"performance\": \"improved\"}, \"wiki_usage_status\": \"not_queried\"}"
+      },
+      {
+        "index": 3,
+        "name": "fast trial 3: plan -> implement -> evaluator",
+        "hypothesis": "num_warps 2->1 keeps register pressure below the spilling threshold (32 acc regs/thread) while maximizing per-SM CTA residency and removing inter-warp barriers",
+        "change": "kernel.py run(): num_warps=2 -> 1 ONLY on trial-2 best (16x32x32, stages=3); body byte-identical",
+        "evidence": "official base-seed evaluator: PASS 1/1, latency 38.4us, score 2.166653645833333; committed as cc8b0fa7d890d5d42f1511f9763c9bd7f975fed2 and published for policy review",
+        "result": "not_improved: 38.4us vs best 22.608us (+70%). Hypothesis falsified: at 32 acc regs/thread plus dual MMAv1 operand fragments the single warp crosses the practical spill/issue threshold (or cannot overlap load/MMA). warps=2 is the sweet spot at 16x32. Best remains 2946fb51e03c51717d5bb565c96c19ef5c3c7e62 (22.608us, 4.03676). Plan intentionally unreviewed: Codex and Qoder disabled by fast-episode configuration",
+        "decision": "reject_and_continue",
+        "timestamp": "2026-09-20T17:04:38.019489+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": 38.4, \"performance\": \"not_improved\"}, \"wiki_usage_status\": \"not_queried\"}"
+      },
+      {
+        "index": 4,
+        "name": "fast trial 4: plan -> implement -> evaluator",
+        "hypothesis": "BLOCK_N 32->16 doubles CTA count 64->128 at warps=2 and halves acc pressure to 8 regs/thread, lifting occupancy further",
+        "change": "kernel.py run(): BLOCK_N 32->16 ONLY on trial-2 best (16x32x32, warps=2, stages=3); body byte-identical",
+        "evidence": "official base-seed evaluator: PASS 1/1, latency 33.888us, score 2.4494511331444757; committed as baf54dc66d8b96a924432e78a4b82fd99fcb74b0 and published for policy review",
+        "result": "not_improved: 33.888us vs best 22.608us (+50%). Hypothesis falsified: doubled x-tile re-load traffic and thinner 16-wide N MMA fragments outweigh residency gains. Occupancy is saturated on both grid axes at 16x32/warps=2. Best remains 2946fb51e03c51717d5bb565c96c19ef5c3c7e62 (22.608us, 4.03676). Plan intentionally unreviewed: Codex and Qoder disabled by fast-episode configuration",
+        "decision": "reject_and_continue",
+        "timestamp": "2026-09-20T17:07:39.867571+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": 33.888, \"performance\": \"not_improved\"}, \"wiki_usage_status\": \"not_queried\"}"
+      },
+      {
+        "index": 5,
+        "name": "fast trial 5: plan -> implement -> evaluator",
+        "hypothesis": "constexpr EVEN shape-divisibility specialization elides all-true masks on smoke-0 (128,256,256 divisible by 16x32x32), cutting per-iteration predicate/issue overhead below 22.608us",
+        "change": "kernel.py: add EVEN: tl.constexpr param; branch 3 K-loop loads + epilogue store to unmasked variants when EVEN; run() derives EVEN from shape divisibility per call; masked path preserved verbatim; tiles 16x32x32, warps=2, stages=3 unchanged",
+        "evidence": "official base-seed evaluator: PASS 1/1, latency 22.6235us, score 4.386942780736845 (ref ~99.2us this run vs ~91.2us in trial-2 run); committed as 735bb8028e32605ecfde1e63293c4371fb1f1789 and published for policy review",
+        "result": "not_improved: kernel latency identical to best (22.6235 vs 22.608us, +0.07%, within noise); the score delta 4.037->4.387 is entirely reference-timing noise on the SOL baseline (~8.8% ref swing between runs). Mask elision is performance-neutral at this operating point on sm_70 - predicate overhead is hidden under MMA/memory latency. Symmetric to v2 trial-5 precedent: latency-identical trials are decided on latency, not noisy ref-derived score. Best remains 2946fb51e03c51717d5bb565c96c19ef5c3c7e62 (22.608us). Plan intentionally unreviewed: Codex and Qoder disabled by fast-episode configuration",
+        "decision": "reject_and_continue",
+        "timestamp": "2026-09-20T17:11:03.405597+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": 22.6235, \"performance\": \"not_improved\"}, \"wiki_usage_status\": \"not_queried\"}"
+      }
+    ]
+  },
+  "correctness": {
+    "status": "PASS",
+    "max_abs_err": 2.0,
+    "max_rel_err": 0.00476837158203125
+  },
+  "quality_gate": {
+    "result": "PASS",
+    "failure_reason": null
+  },
+  "open_directions": [
+    {
+      "direction": "occupancy axes (tiles/warps) are saturated at 16x32x32/warps=2; next levers need a different mechanism: split-K or gate/up split across CTAs to raise parallelism beyond 64 CTAs, with an fp32 workspace + epilogue kernel",
+      "rationale": "carried from terminal episode journal"
+    },
+    {
+      "direction": "with profiling enabled in a full episode, verify trial-3 spill claim via ncu register/spill counts at warps=1 vs warps=2",
+      "rationale": "carried from terminal episode journal"
+    },
+    {
+      "direction": "re-test constexpr mask elision under a locked-clock/full episode where reference timing is stable enough to resolve sub-1% deltas",
+      "rationale": "carried from terminal episode journal"
+    },
+    {
+      "direction": "Triton->Gluon conversion remains the open structural lever for Volta register/SMEM layout control",
+      "rationale": "carried from terminal episode journal"
+    }
+  ],
+  "git_commit_hash": "1071069ba1351e4692a84cbe22671c09df9c2ba9",
+  "long_horizon": {
+    "status": "candidate_ready",
+    "mode": "fast",
+    "verification": "single_evaluator",
+    "fast_trials": 5
+  }
+}

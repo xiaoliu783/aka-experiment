@@ -1,0 +1,29 @@
+{
+  "name": "cpm9g_grad_l2norm",
+  "description": "CPM-9G gradient L2 norm (per-tensor reduction unit): norm = sqrt(sum(x^2)) over one real param-grad tensor. Production get_grad_norm_fp32 calls multi_tensor_l2norm over the LIST of 195 per-tensor fp32 grads (the 2191568896 flat total is their SUM); each per-tensor pass is the real memory-bound reduction unit benchmarked here. Top-5 math operator, 346.4ms / 6.7%. Production kernel: at::native::reduce_kernel<1024,1,ReduceOp<NormTwoOps<float>>> (+ apex L2NormFunctor for the per-tensor list path). Source: kernel_code/src_level/pytorch_aten/Reduce.cuh L226 + SharedReduceOps.h L367 (NormTwoOps: combine acc+x*x, project sqrt). Return-style solution (scalar output).",
+  "axes": {
+    "N": {
+      "type": "var",
+      "description": "per-tensor grad element count"
+    }
+  },
+  "inputs": {
+    "grad_flat": {
+      "dtype": "float32",
+      "shape": [
+        "N"
+      ],
+      "description": "one real fp32 param-grad tensor (flattened)"
+    }
+  },
+  "outputs": {
+    "norm": {
+      "dtype": "float32",
+      "shape": [
+        1
+      ]
+    }
+  },
+  "reference": "import torch\n\ndef run(grad_flat):\n    return torch.linalg.vector_norm(grad_flat).reshape(1)\n",
+  "hf_id": null
+}

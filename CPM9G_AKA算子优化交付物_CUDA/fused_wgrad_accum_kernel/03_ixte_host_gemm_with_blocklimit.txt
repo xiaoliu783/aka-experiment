@@ -1,0 +1,13 @@
+# C++ host 层（ixte_torch.so，无源码发布，仅符号）
+# 绑定名: ixte_torch._gemm_with_blocklimit
+# 符号:
+00000000000bf810 T _Z20gemm_with_blocklimitRKN2at6TensorES2_RS0_bb
+000000000007e8e0 T _ZN18transformer_engine11cublas_gemmERN2at6TensorES2_NS_5DTypeE13TEScalingModeS2_S2_S3_S4_S2_S2_S2_S3_S2_S4_S2_S3_iiiiii17cublasOperation_tS5_PvmbiP11CUstream_st
+0000000000081480 T _ZN18transformer_engine16ixte_cublas_gemmERN2at6TensorES2_NS_5DTypeEb13TEScalingModeS2_S2_S3_bS4_S2_S2_S2_S3_S2_S4_S2_S3_S2_mbiP11CUstream_st
+
+# libixte_common.so 内的 cublas 封装:
+0000000000001290 T _Z26cublasgemm_with_blocklimitPvbbiiiS_iS_iS_iiibb
+
+# 说明: host 层把 fusion_grad=True 转成对 ixblas GEMM 的 beta=1 调用
+#       (C 指针直接传 fp32 main_grad)，device 端累加在同名 gemm_tcu_h 内核
+#       的 epilogue 中完成 -> 见 gemm_tcu_h_256x256x32_TT_fp32accum_wgrad.sass

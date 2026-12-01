@@ -1,0 +1,47 @@
+{
+  "name": "residual_add_rmsnorm",
+  "description": "Residual Add Rmsnorm",
+  "axes": {
+    "M": {
+      "type": "var",
+      "description": "Number of tokens"
+    },
+    "N": {
+      "type": "var",
+      "description": "Hidden dimension"
+    }
+  },
+  "inputs": {
+    "x": {
+      "dtype": "float16",
+      "shape": [
+        "M",
+        "N"
+      ]
+    },
+    "residual": {
+      "dtype": "float16",
+      "shape": [
+        "M",
+        "N"
+      ]
+    },
+    "weight": {
+      "dtype": "float16",
+      "shape": [
+        "N"
+      ]
+    }
+  },
+  "outputs": {
+    "out": {
+      "dtype": "float16",
+      "shape": [
+        "M",
+        "N"
+      ]
+    }
+  },
+  "reference": "import torch\n\ndef run(x, residual, weight):\n    y = x + residual\n    rms = torch.rsqrt(y.square().mean(dim=-1, keepdim=True) + 1e-6)\n    return y * rms * weight\n",
+  "hf_id": null
+}

@@ -1,0 +1,312 @@
+{
+  "episode": 8,
+  "version": 9,
+  "mode": "full",
+  "fast_trials": null,
+  "status": "candidate_ready",
+  "accepted": true,
+  "violation": null,
+  "base_commit": "3baddfac7e9876a7ec0b878bd2774a2e8d2dc371",
+  "episode_branch": "atrex/long-e0008-83e504b9",
+  "episode_head": "ea8a13261b601edcd2487bf00bbcc349c551ab8f",
+  "candidate_commit": "ea8a13261b601edcd2487bf00bbcc349c551ab8f",
+  "changed_paths": [
+    "kernel.py"
+  ],
+  "session_id": "446d903d-3e2f-4c46-a353-e39c805d9db7",
+  "resume_count": 2,
+  "tokens": 11394204,
+  "summary": "Mandatory Triton->Gluon conversion succeeded: pure Gluon swiglu (triton.experimental.gluon) for sm_70 committed as v9 (kernel.py only). Design: transposed accumulator acc_t[BN,BM] in Blocked([2,1],[4,8],[4,1],[1,0]), fp32 double-buffered SMEM staging (xs plain [2,BK,BM], gs/us xor-swizzled [2,BN,BK] vec4/perPhase1/maxPhase8), fragment-direct ttgl.fma, 1 barrier/chunk with next-chunk prefetch, BLOCK_K=64 (4 chunks), num_warps=4, maxnreg=168. Official test_kernel.py base-seed x3: PASS 11.008/11.072/11.072us vs incumbent band 11.576-11.648us = -4.6..-5.1% (beyond +/-0.6% noise), score 7.31-7.36 vs 7.00; multi-seed 5 PASS, max_rel 4.77e-3 identical to incumbent numerics. 9 journaled experiments incl. Gluon sm_70 API minefield and falsified levers (w8 regression, maxnreg neutral, w-swizzle neutral). Wiki: mandatory query returned only Blackwell records -> no_material_use. ncu unavailable (ERR_NVGPUCTRPERM). Canonical evaluator memory v9 recorded remotely by the harness; no protected paths touched locally.",
+  "next_directions": [
+    "k-blocked wide-LDS register blocking (LDS.128 k-consecutive fragments + split/expand_dims into L_ACC slices; est. 4x fewer LDS instrs)",
+    "fp16 SMEM staging with in-loop cvt; explicit k-loop software pipelining",
+    "if shapes grow beyond smoke-0, re-run Gluon tile/warp search",
+    "measurement pitfall: dev event-loop timing is launch-bound (~75us host dispatch both kernels); only official cupti runs are decision-grade; ncu needs perf-counter permissions"
+  ],
+  "verification": {
+    "gate": "PASS",
+    "candidate_latency_us": 11.007953488273829,
+    "incumbent_latency_us": 11.559613142315794,
+    "improvement_pct": 8.791684712053161,
+    "candidate_performance_score": 7.579067306270334,
+    "incumbent_performance_score": 6.966586946723365,
+    "runs": [
+      {
+        "revision": "incumbent",
+        "repeat": 0,
+        "exit_code": 0,
+        "result": {
+          "all_pass": true,
+          "failures": [],
+          "latency_us_arith_mean": 11.616,
+          "latency_us_by_shape": {
+            "smoke-0": 11.616
+          },
+          "latency_us_geomean": 11.616,
+          "max_abs_err": 2.0,
+          "max_rel_err": 0.00476837158203125,
+          "passed": 1,
+          "performance_objective": "shape_speedup_arithmetic_mean",
+          "performance_score": 6.873192148760331,
+          "speedup_vs_ref_geomean": null,
+          "speedup_vs_ref_mean": 6.873192148760331,
+          "total": 1
+        },
+        "stdout_tail": "[test_kernel] /home/zhouao/AKA/.venv/bin/sol-execbench . --solution solution.json -o /home/zhouao/AKA/atrex-kernel-agent/.atrex-local-gateway/jobs/dv_b97cfa03a7b9/workspace/traces.jsonl --config config.json --timeout 1200\n\n[test_kernel] ── SOL-ExecBench result ─────────────────────────────\n  workloads PASSED         : 1/1\n  GEOMEAN kernel latency   : 11.6 us\n  arith-mean kernel latency: 11.6 us\n  mean speedup vs ref      : 6.873x   <-- OPTIMIZATION GOAL (maximize)\n  worst abs / rel error    : 2.00e+00 / 4.77e-03\n  ────────────────────────────────────────────────────────────────\n[test_kernel] RESULT_JSON={\"all_pass\": true, \"failures\": [], \"latency_us_arith_mean\": 11.616, \"latency_us_by_shape\": {\"smoke-0\": 11.616}, \"latency_us_geomean\": 11.616, \"max_abs_err\": 2.0, \"max_rel_err\": 0.00476837158203125, \"passed\": 1, \"performance_objective\": \"shape_speedup_arithmetic_mean\", \"performance_score\": 6.873192148760331, \"speedup_vs_ref_geomean\": null, \"speedup_vs_ref_mean\": 6.873192148760331, \"total\": 1}\n[test_kernel] ready-to-submit -> /home/zhouao/AKA/atrex-kernel-agent/.atrex-local-gateway/jobs/dv_b97cfa03a7b9/workspace/submission.json\n",
+        "stderr_tail": "Problem:  swiglu\nSolution: swiglu_triton_a100_production_v1_triton\nWorkloads: 1\nConfig:   {\"warmup_runs\": 10, \"iterations\": 50, \"lock_clocks\": false, \"benchmark_reference\": true, \"seed\": 200, \n\"timing_method\": \"cupti\"}\n⠙ Evaluating 1 workload(s)...\nSaved 1 traces to \n/home/zhouao/AKA/atrex-kernel-agent/.atrex-local-gateway/jobs/dv_b97cfa03a7b9/workspace/traces.jsonl\n                                                Evaluation Results                                                \n┏━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┓\n┃ #    ┃ Status                 ┃   Latency (ms) ┃       Ref (ms) ┃    Speedup ┃    Max Abs Err ┃    Max Rel Err ┃\n┡━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━┩\n│ 0    │ PASSED                 │          0.012 │          0.080 │      6.87x │       2.00e+00 │       4.77e-03 │\n└──────┴────────────────────────┴────────────────┴────────────────┴────────────┴────────────────┴────────────────┘\n\n1/1 workloads passed\n"
+      },
+      {
+        "revision": "candidate",
+        "repeat": 0,
+        "exit_code": 0,
+        "result": {
+          "all_pass": true,
+          "failures": [],
+          "latency_us_arith_mean": 10.975999999999999,
+          "latency_us_by_shape": {
+            "smoke-0": 10.975999999999999
+          },
+          "latency_us_geomean": 10.975999999999997,
+          "max_abs_err": 2.0,
+          "max_rel_err": 0.00476837158203125,
+          "passed": 1,
+          "performance_objective": "shape_speedup_arithmetic_mean",
+          "performance_score": 7.801658163265306,
+          "speedup_vs_ref_geomean": null,
+          "speedup_vs_ref_mean": 7.801658163265306,
+          "total": 1
+        },
+        "stdout_tail": "[test_kernel] /home/zhouao/AKA/.venv/bin/sol-execbench . --solution solution.json -o /home/zhouao/AKA/atrex-kernel-agent/.atrex-local-gateway/jobs/dv_b97cfa03a7b9/workspace/traces.jsonl --config config.json --timeout 1200\n\n[test_kernel] ── SOL-ExecBench result ─────────────────────────────\n  workloads PASSED         : 1/1\n  GEOMEAN kernel latency   : 11.0 us\n  arith-mean kernel latency: 11.0 us\n  mean speedup vs ref      : 7.802x   <-- OPTIMIZATION GOAL (maximize)\n  worst abs / rel error    : 2.00e+00 / 4.77e-03\n  ────────────────────────────────────────────────────────────────\n[test_kernel] RESULT_JSON={\"all_pass\": true, \"failures\": [], \"latency_us_arith_mean\": 10.975999999999999, \"latency_us_by_shape\": {\"smoke-0\": 10.975999999999999}, \"latency_us_geomean\": 10.975999999999997, \"max_abs_err\": 2.0, \"max_rel_err\": 0.00476837158203125, \"passed\": 1, \"performance_objective\": \"shape_speedup_arithmetic_mean\", \"performance_score\": 7.801658163265306, \"speedup_vs_ref_geomean\": null, \"speedup_vs_ref_mean\": 7.801658163265306, \"total\": 1}\n[test_kernel] ready-to-submit -> /home/zhouao/AKA/atrex-kernel-agent/.atrex-local-gateway/jobs/dv_b97cfa03a7b9/workspace/submission.json\n",
+        "stderr_tail": "Problem:  swiglu\nSolution: swiglu_triton_a100_production_v1_triton\nWorkloads: 1\nConfig:   {\"warmup_runs\": 10, \"iterations\": 50, \"lock_clocks\": false, \"benchmark_reference\": true, \"seed\": 200, \n\"timing_method\": \"cupti\"}\n⠋ Evaluating 1 workload(s)...\nSaved 1 traces to \n/home/zhouao/AKA/atrex-kernel-agent/.atrex-local-gateway/jobs/dv_b97cfa03a7b9/workspace/traces.jsonl\n                                                Evaluation Results                                                \n┏━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┓\n┃ #    ┃ Status                 ┃   Latency (ms) ┃       Ref (ms) ┃    Speedup ┃    Max Abs Err ┃    Max Rel Err ┃\n┡━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━┩\n│ 0    │ PASSED                 │          0.011 │          0.086 │      7.80x │       2.00e+00 │       4.77e-03 │\n└──────┴────────────────────────┴────────────────┴────────────────┴────────────┴────────────────┴────────────────┘\n\n1/1 workloads passed\n"
+      },
+      {
+        "revision": "candidate",
+        "repeat": 1,
+        "exit_code": 0,
+        "result": {
+          "all_pass": true,
+          "failures": [],
+          "latency_us_arith_mean": 11.04,
+          "latency_us_by_shape": {
+            "smoke-0": 11.04
+          },
+          "latency_us_geomean": 11.039999999999997,
+          "max_abs_err": 2.0,
+          "max_rel_err": 0.00476837158203125,
+          "passed": 1,
+          "performance_objective": "shape_speedup_arithmetic_mean",
+          "performance_score": 7.3564764492753625,
+          "speedup_vs_ref_geomean": null,
+          "speedup_vs_ref_mean": 7.3564764492753625,
+          "total": 1
+        },
+        "stdout_tail": "[test_kernel] /home/zhouao/AKA/.venv/bin/sol-execbench . --solution solution.json -o /home/zhouao/AKA/atrex-kernel-agent/.atrex-local-gateway/jobs/dv_b97cfa03a7b9/workspace/traces.jsonl --config config.json --timeout 1200\n\n[test_kernel] ── SOL-ExecBench result ─────────────────────────────\n  workloads PASSED         : 1/1\n  GEOMEAN kernel latency   : 11.0 us\n  arith-mean kernel latency: 11.0 us\n  mean speedup vs ref      : 7.356x   <-- OPTIMIZATION GOAL (maximize)\n  worst abs / rel error    : 2.00e+00 / 4.77e-03\n  ────────────────────────────────────────────────────────────────\n[test_kernel] RESULT_JSON={\"all_pass\": true, \"failures\": [], \"latency_us_arith_mean\": 11.04, \"latency_us_by_shape\": {\"smoke-0\": 11.04}, \"latency_us_geomean\": 11.039999999999997, \"max_abs_err\": 2.0, \"max_rel_err\": 0.00476837158203125, \"passed\": 1, \"performance_objective\": \"shape_speedup_arithmetic_mean\", \"performance_score\": 7.3564764492753625, \"speedup_vs_ref_geomean\": null, \"speedup_vs_ref_mean\": 7.3564764492753625, \"total\": 1}\n[test_kernel] ready-to-submit -> /home/zhouao/AKA/atrex-kernel-agent/.atrex-local-gateway/jobs/dv_b97cfa03a7b9/workspace/submission.json\n",
+        "stderr_tail": "Problem:  swiglu\nSolution: swiglu_triton_a100_production_v1_triton\nWorkloads: 1\nConfig:   {\"warmup_runs\": 10, \"iterations\": 50, \"lock_clocks\": false, \"benchmark_reference\": true, \"seed\": 200, \n\"timing_method\": \"cupti\"}\n⠙ Evaluating 1 workload(s)...\nSaved 1 traces to \n/home/zhouao/AKA/atrex-kernel-agent/.atrex-local-gateway/jobs/dv_b97cfa03a7b9/workspace/traces.jsonl\n                                                Evaluation Results                                                \n┏━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┓\n┃ #    ┃ Status                 ┃   Latency (ms) ┃       Ref (ms) ┃    Speedup ┃    Max Abs Err ┃    Max Rel Err ┃\n┡━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━┩\n│ 0    │ PASSED                 │          0.011 │          0.081 │      7.36x │       2.00e+00 │       4.77e-03 │\n└──────┴────────────────────────┴────────────────┴────────────────┴────────────┴────────────────┴────────────────┘\n\n1/1 workloads passed\n"
+      },
+      {
+        "revision": "incumbent",
+        "repeat": 1,
+        "exit_code": 0,
+        "result": {
+          "all_pass": true,
+          "failures": [],
+          "latency_us_arith_mean": 11.503499999999999,
+          "latency_us_by_shape": {
+            "smoke-0": 11.503499999999999
+          },
+          "latency_us_geomean": 11.503499999999999,
+          "max_abs_err": 2.0,
+          "max_rel_err": 0.00476837158203125,
+          "passed": 1,
+          "performance_objective": "shape_speedup_arithmetic_mean",
+          "performance_score": 7.059981744686399,
+          "speedup_vs_ref_geomean": null,
+          "speedup_vs_ref_mean": 7.059981744686399,
+          "total": 1
+        },
+        "stdout_tail": "[test_kernel] /home/zhouao/AKA/.venv/bin/sol-execbench . --solution solution.json -o /home/zhouao/AKA/atrex-kernel-agent/.atrex-local-gateway/jobs/dv_b97cfa03a7b9/workspace/traces.jsonl --config config.json --timeout 1200\n\n[test_kernel] ── SOL-ExecBench result ─────────────────────────────\n  workloads PASSED         : 1/1\n  GEOMEAN kernel latency   : 11.5 us\n  arith-mean kernel latency: 11.5 us\n  mean speedup vs ref      : 7.060x   <-- OPTIMIZATION GOAL (maximize)\n  worst abs / rel error    : 2.00e+00 / 4.77e-03\n  ────────────────────────────────────────────────────────────────\n[test_kernel] RESULT_JSON={\"all_pass\": true, \"failures\": [], \"latency_us_arith_mean\": 11.503499999999999, \"latency_us_by_shape\": {\"smoke-0\": 11.503499999999999}, \"latency_us_geomean\": 11.503499999999999, \"max_abs_err\": 2.0, \"max_rel_err\": 0.00476837158203125, \"passed\": 1, \"performance_objective\": \"shape_speedup_arithmetic_mean\", \"performance_score\": 7.059981744686399, \"speedup_vs_ref_geomean\": null, \"speedup_vs_ref_mean\": 7.059981744686399, \"total\": 1}\n[test_kernel] ready-to-submit -> /home/zhouao/AKA/atrex-kernel-agent/.atrex-local-gateway/jobs/dv_b97cfa03a7b9/workspace/submission.json\n",
+        "stderr_tail": "Problem:  swiglu\nSolution: swiglu_triton_a100_production_v1_triton\nWorkloads: 1\nConfig:   {\"warmup_runs\": 10, \"iterations\": 50, \"lock_clocks\": false, \"benchmark_reference\": true, \"seed\": 200, \n\"timing_method\": \"cupti\"}\n⠋ Evaluating 1 workload(s)...\nSaved 1 traces to \n/home/zhouao/AKA/atrex-kernel-agent/.atrex-local-gateway/jobs/dv_b97cfa03a7b9/workspace/traces.jsonl\n                                                Evaluation Results                                                \n┏━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┓\n┃ #    ┃ Status                 ┃   Latency (ms) ┃       Ref (ms) ┃    Speedup ┃    Max Abs Err ┃    Max Rel Err ┃\n┡━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━┩\n│ 0    │ PASSED                 │          0.012 │          0.081 │      7.06x │       2.00e+00 │       4.77e-03 │\n└──────┴────────────────────────┴────────────────┴────────────────┴────────────┴────────────────┴────────────────┘\n\n1/1 workloads passed\n"
+      }
+    ],
+    "error": null,
+    "artifact": "/home/zhouao/AKA/atrex-kernel-agent/.atrex_long_horizon_worktrees/kernel_opt_swiglu_triton_a100_production/e0008-a6604a8d/verification_artifacts/.atrex_long_horizon_verify/9ff628a8baf946d2a177efdeab8d97c0/result.json"
+  },
+  "telemetry": {
+    "summary": ".atrex_long_horizon/episodes/e0008/telemetry.summary.json",
+    "measurement": "unavailable",
+    "reason_codes": [
+      "same_session_resume_usage_semantics_unqualified",
+      "unclosed_phase"
+    ]
+  },
+  "journal": {
+    "schema_version": 1,
+    "episode": 8,
+    "memory_version": 9,
+    "base_commit": "3baddfac7e9876a7ec0b878bd2774a2e8d2dc371",
+    "episode_branch": "atrex/long-e0008-83e504b9",
+    "state": "candidate_ready",
+    "experiments": [
+      {
+        "name": "E1: mandatory Wiki query + TTGIR ground truth",
+        "hypothesis": "wiki has sm_70-appropriate Triton->Gluon guidance; incumbent TTGIR reveals the lowering bottleneck to convert",
+        "change": "queried GPU wiki (product A100, runtime arch sm_70, product spec + Triton->Gluon guidance); extracted incumbent TTGIR via TRITON_CACHE_DIR scan on the real shape",
+        "evidence": "wiki store returned only Blackwell records -> no_material_use, no sibling-arch substitution. TTGIR: per chunk both operands extf fp16->fp32, local_alloc/local_load swizzled vec=1 (scalar LDS), tt.dot inputPrecision=tf32; bar=6 lds=116 per chunk; layouts #blocked [1,8]/[8,4]/[4,1] (w), #blocked1 [1,4]/[4,8]/[4,1] (x)",
+        "result": "conversion hypothesis established: break the serial per-chunk STS->bar->LDS->FFMA chain with explicit Gluon layouts, fp32 double-buffered staging, 1 barrier/chunk",
+        "evaluation": {
+          "correctness": "unknown",
+          "performance": "unknown",
+          "latency_us": null,
+          "kernel_hash": ""
+        },
+        "decision": "pivot",
+        "wiki_usage_status": "no_material_use",
+        "wiki_query_ids": [
+          "wiki-query-fbe02d6fbbd844ba9d68fdbc3b142815"
+        ],
+        "timestamp": "2026-09-20T21:39:30.604956+00:00"
+      },
+      {
+        "name": "E2: Gluon sm_70 API minefield mapping (rank + permute)",
+        "hypothesis": "first Gluon port compiles with rank-3 swizzled multibuffer layouts",
+        "change": "initial Gluon kernel with rank-3 SMEM layout and memdesc.permute on subviews",
+        "evidence": "rank-3 alloc needs rank-2 shared layout (memdesc_index keeps encoding); memdesc.permute on a subview SEGFAULTS the 3.5.1 compiler (isolated via probe_iso.py stages: slice/fma/loop OK, permute crashes)",
+        "result": "redesigned permute-free: xs natural [BM,BK] dim1 column slices -> [BM,1]; gs/us [BK,BN] dim0 row slices -> [1,BN]",
+        "evaluation": {
+          "correctness": "unknown",
+          "performance": "unknown",
+          "latency_us": null,
+          "kernel_hash": ""
+        },
+        "decision": "reject_and_continue",
+        "wiki_usage_status": "not_queried",
+        "timestamp": "2026-09-20T21:39:30.733433+00:00"
+      },
+      {
+        "name": "E3: PaddedSharedLayout for bank conflicts",
+        "hypothesis": "PaddedSharedLayout removes the 16-way column-read bank conflict",
+        "change": "switched SMEM allocs to PaddedSharedLayout",
+        "evidence": "compiler abort: LinearLayoutConversions.cpp:1311 assertion unknown layout -- PaddedSharedLayout unimplemented for generic load/store lowering in Triton 3.5.1",
+        "result": "dead end; attempted manual padding instead",
+        "evaluation": {
+          "correctness": "unknown",
+          "performance": "unknown",
+          "latency_us": null,
+          "kernel_hash": ""
+        },
+        "decision": "reject_and_continue",
+        "wiki_usage_status": "not_queried",
+        "timestamp": "2026-09-20T21:39:30.862530+00:00"
+      },
+      {
+        "name": "E4: manual pad-to-33 blocked by power-of-2 alloc rule",
+        "hypothesis": "pad SMEM row stride to 33 floats to fix bank conflicts",
+        "change": "allocate [2, BLOCK_M, BLOCK_K+1] with slice-stores",
+        "evidence": "allocate_shared_memory rejects non-power-of-2 dims: shape must have power-of-2 got 2,16,33; width-64 padding still aliases banks mod 32",
+        "result": "manual padding impossible; pivoted to transposed-accumulator design acc_t[BN,BM] with all-natural staging and conflict-free broadcast reads",
+        "evaluation": {
+          "correctness": "unknown",
+          "performance": "unknown",
+          "latency_us": null,
+          "kernel_hash": ""
+        },
+        "decision": "reject_and_continue",
+        "wiki_usage_status": "not_queried",
+        "timestamp": "2026-09-20T21:39:31.069453+00:00"
+      },
+      {
+        "name": "E5: first working Gluon kernel (transposed accumulator)",
+        "hypothesis": "acc_t[BN,BM] L_ACC=Blocked([2,1],[4,8],[4,1],[1,0]), fp32 double-buffered staging, 1 barrier/chunk compiles and is correct on sm_70",
+        "change": "full kernel.py rewrite in triton.experimental.gluon; grid 64 CTAs, 4 warps, 16x32x32 tiles preserved",
+        "evidence": "dev_check PASS all 3 shapes (max_rel ~9.6e-4 dev band; 95 regs 0 spills 20KB smem); PTX/SASS sane (256 FFMA, ~192 LDS per chunk, 3 bar); torch-profiler device 11.37us vs incumbent 10.63us; host launch overhead 74us identical for both kernels (dev event-loop timing is launch-bound, not decision-grade); ncu unavailable (ERR_NVGPUCTRPERM). OFFICIAL test_kernel.py: PASS 13.7115us, max_rel 4.77e-3 (exact incumbent numerics), score 5.93",
+        "result": "correct Gluon kernel at official 13.71us vs incumbent 11.58-11.65us band -> 18% over, FAILS 5% parity gate; need ~2us more",
+        "evaluation": {
+          "correctness": "pass",
+          "performance": "not_improved",
+          "latency_us": 13.7115,
+          "kernel_hash": ""
+        },
+        "decision": "reject_and_continue",
+        "wiki_usage_status": "not_queried",
+        "timestamp": "2026-09-20T21:39:31.225222+00:00"
+      },
+      {
+        "name": "E6: xor swizzle on gs/us SMEM (vec4 perPhase1 maxPhase8)",
+        "hypothesis": "4-way bank conflicts on per-k b-column reads and w staging stores are the gap; xor swizzle makes both conflict-free",
+        "change": "gs/us alloc layout SwizzledSharedLayout(4,1,8,[1,0]); xs stays plain",
+        "evidence": "dev_check PASS unchanged (max_rel ~9.6e-4); OFFICIAL: 13.696us = neutral (delta <0.15%)",
+        "result": "bank conflicts were not the bottleneck; next lever: latency hiding at 1 warp/scheduler -> num_warps=8",
+        "evaluation": {
+          "correctness": "pass",
+          "performance": "not_improved",
+          "latency_us": 13.696,
+          "kernel_hash": ""
+        },
+        "decision": "reject_and_continue",
+        "wiki_usage_status": "not_queried",
+        "timestamp": "2026-09-20T21:39:31.384906+00:00"
+      },
+      {
+        "name": "E7: num_warps=8 for latency hiding",
+        "hypothesis": "2 warps/scheduler hides the LDS->FFMA latency that 1 warp/scheduler exposes",
+        "change": "L_ACC=Blocked([1,1],[4,8],[4,2],[1,0]), staging layouts reworked for 256 threads, num_warps=8",
+        "evidence": "first attempt hit layout verifier (slice parents need warps product == num_warps; L_LDX [2,2]->[2,4]); dev PASS 79 regs; OFFICIAL: 14.336us = +4.7% vs w4 swizzle config",
+        "result": "REJECTED: finer per-thread staging vectors and halved per-warp ILP outweigh warp-level latency hiding",
+        "evaluation": {
+          "correctness": "pass",
+          "performance": "not_improved",
+          "latency_us": 14.336,
+          "kernel_hash": ""
+        },
+        "decision": "reject_and_continue",
+        "wiki_usage_status": "not_queried",
+        "timestamp": "2026-09-20T21:49:50.273449+00:00"
+      },
+      {
+        "name": "E8: maxnreg=168 to let ptxas hoist more LDS",
+        "hypothesis": "ptxas capped itself at 95 regs for occupancy that is irrelevant at 1 CTA/SM; a higher cap enables deeper k-loop load hoisting",
+        "change": "reverted to w4 config + maxnreg=168 launch kwarg",
+        "evidence": "dev PASS, regs 95->110; OFFICIAL 13.687us vs 13.696us = neutral",
+        "result": "register cap was not the limiter; ptxas declines to hoist further even with headroom",
+        "evaluation": {
+          "correctness": "pass",
+          "performance": "not_improved",
+          "latency_us": 13.687,
+          "kernel_hash": ""
+        },
+        "decision": "reject_and_continue",
+        "wiki_usage_status": "not_queried",
+        "timestamp": "2026-09-20T21:49:50.405264+00:00"
+      },
+      {
+        "name": "E9: BLOCK_K=64 (chunk count 8->4)",
+        "hypothesis": "halving chunk count halves barriers/staging rounds and doubles the unrolled straight-line k-run, cutting latency-stall exposure",
+        "change": "BLOCK_K 32->64 (layouts wrap cleanly; SMEM 20->40KB; regs 110->143, 0 spills); kept maxnreg=168",
+        "evidence": "dev PASS all shapes; OFFICIAL test_kernel.py: PASS 11.008us, score 7.363, max_rel 4.77e-3 identical to incumbent band",
+        "result": "CANDIDATE: -5.1% vs incumbent latency band 11.576-11.648us -> inside the 5% parity gate AND faster than incumbent; first Gluon kernel to beat the Triton incumbent on sm_70",
+        "evaluation": {
+          "correctness": "pass",
+          "performance": "improved",
+          "latency_us": 11.008,
+          "kernel_hash": ""
+        },
+        "decision": "keep_as_best",
+        "wiki_usage_status": "not_queried",
+        "timestamp": "2026-09-20T21:49:50.605045+00:00"
+      }
+    ],
+    "outcome": {
+      "summary": "Mandatory Triton->Gluon conversion succeeded: pure Gluon swiglu (triton.experimental.gluon) for sm_70 committed as v9 (kernel.py only). Design: transposed accumulator acc_t[BN,BM] in Blocked([2,1],[4,8],[4,1],[1,0]), fp32 double-buffered SMEM staging (xs plain [2,BK,BM], gs/us xor-swizzled [2,BN,BK] vec4/perPhase1/maxPhase8), fragment-direct ttgl.fma, 1 barrier/chunk with next-chunk prefetch, BLOCK_K=64 (4 chunks), num_warps=4, maxnreg=168. Official test_kernel.py base-seed x3: PASS 11.008/11.072/11.072us vs incumbent band 11.576-11.648us = -4.6..-5.1% (beyond +/-0.6% noise), score 7.31-7.36 vs 7.00; multi-seed 5 PASS, max_rel 4.77e-3 identical to incumbent numerics. 9 journaled experiments incl. Gluon sm_70 API minefield and falsified levers (w8 regression, maxnreg neutral, w-swizzle neutral). Wiki: mandatory query returned only Blackwell records -> no_material_use. ncu unavailable (ERR_NVGPUCTRPERM). Canonical evaluator memory v9 recorded remotely by the harness; no protected paths touched locally.",
+      "next_directions": [
+        "k-blocked wide-LDS register blocking (LDS.128 k-consecutive fragments + split/expand_dims into L_ACC slices; est. 4x fewer LDS instrs)",
+        "fp16 SMEM staging with in-loop cvt; explicit k-loop software pipelining",
+        "if shapes grow beyond smoke-0, re-run Gluon tile/warp search",
+        "measurement pitfall: dev event-loop timing is launch-bound (~75us host dispatch both kernels); only official cupti runs are decision-grade; ncu needs perf-counter permissions"
+      ],
+      "selected_experiment_index": 9
+    },
+    "created_at": "2026-09-20T20:30:47.234901+00:00",
+    "finalized_at": "2026-09-20T21:56:49.990067+00:00",
+    "candidate_commit": "ea8a13261b601edcd2487bf00bbcc349c551ab8f"
+  }
+}

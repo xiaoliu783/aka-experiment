@@ -1,0 +1,118 @@
+{
+  "version": "v6",
+  "masked": false,
+  "timestamp": "2026-09-20T19:49:59.590538+00:00",
+  "performance": {
+    "latency_us": 11.584000000000003,
+    "latency_us_geomean": 11.584000000000003,
+    "latency_us_arith_mean": 11.584000000000001,
+    "latency_us_by_shape": {
+      "smoke-0": 11.584000000000001
+    },
+    "measurement_scope": "real_evaluator_shapes",
+    "shape_ids_are_opaque": false,
+    "measurement_status": "complete",
+    "measured_shape_count": 1,
+    "expected_shape_count": null,
+    "shape_measurement_repeats": 1,
+    "measurement_subject": "episode_head",
+    "measurement_source": "episode_evaluator_result",
+    "carried_from_version": null,
+    "performance_objective": "shape_speedup_arithmetic_mean",
+    "performance_score": 6.993007596685082,
+    "speedup_vs_ref_mean": 6.993007596685082,
+    "speedup_vs_ref_geomean": null
+  },
+  "optimization": {
+    "action_category": "long_horizon_episode",
+    "action_description": "Episode 5 (full) exhaustively searched the staging-structure/tile space around the v5 join-fused incumbent (11.584us official, reproduced) on real sm_70: 10 levers trialed, all falsified or neutral on the decision-grade official evaluator. Register-wall re-confirmed for full-K burst (358-1308 spills, all C/warp combos) and BK=128; officially rejected: BK=64 w8 (+7.7%), warps=8 (+17%), prefetch-2 (+1.1%), BM=32 (+33%), BN=64 (+49%), join+unroll2 p1/p0 (+15%/+3.9%); cache_modifier=.cg -0.55% is inside the +/-0.6% same-kernel noise band and not promotable. Batched-dot and manual broadcast-FMA falsified in probe (SMEM round-trips persist). Incumbent kernel.py restored byte-identical; HEAD=7081621. Wiki query returned zero records (no_material_use).",
+    "expected_impact": "episode exploration did not produce a promotable improvement",
+    "risks_and_rollback": "incumbent kernel was preserved"
+  },
+  "profile_evidence": {
+    "tool_used": "episode journal",
+    "evidence_summary": "4 structured experiments",
+    "bottleneck_type": "episode-derived",
+    "evidence_chain": "episode evidence -> terminal handoff -> no promotion"
+  },
+  "experience": {
+    "experiment_count": 4,
+    "recorded_experiment_count": 4,
+    "experiments": [
+      {
+        "index": 1,
+        "name": "E1: incumbent reconstruction + official baseline + probe rounds 1-2",
+        "hypothesis": "incumbent v5 (join+prefetch1 16x32x32 w4s2) reproduces at ~11.6us; structural variants (wider tiles, batched dot, manual FMA, full-K burst) can cut the serialized cold-L2 staging chain",
+        "change": "no candidate change; rebuilt calibrated graph-replay probe (profiles/episode_5/harness/bench.py) with interleaved sampling + reg/spill/PTX stats; official evaluator baseline run",
+        "evidence": "official evaluator: PASS 1/1, 11.584us, score 6.993, max_rel 4.77e-3 (matches canonical v5/v6 11.576/7.039). Probe: burst8/4/2 (full-K batched-dot + sum) ALL spill catastrophically (812-1308 spills at w4/w8) -> 195-200us, full-K register wall REFALSIFIED with the batched formulation; batch-dot (leading-axis stack) 136 regs but slower (min 41.7 vs inc 18.0); manual broadcast-FMA still SMEM round-trips (bar=10 lds=72, 66 regs) min 23.0; tile variants bn64_w8/bm32_w4/nopf all within probe noise of inc. Shared-box contention flattens medians (~44us for identical kernels) -> probe can only rank by interleaved paired ratios; official evaluator remains decision-grade. Wiki query wiki-query-72fab61752454f1dbebdb4037c1a7a8f returned zero records.",
+        "result": "full-K burst + batched-dot + manual-FMA directions falsified by register/spill/PTX evidence; remaining levers: prefetch depth 2 at w4 (194->~224 regs fits), BK=64 at w8 (halves phases, register math fits), stages sweep",
+        "decision": "keep_as_best",
+        "timestamp": "2026-09-20T19:26:41.487192+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": 11.584, \"performance\": \"unknown\"}, \"wiki_query_ids\": [\"wiki-query-72fab61752454f1dbebdb4037c1a7a8f\"], \"wiki_usage_status\": \"no_material_use\"}"
+      },
+      {
+        "index": 2,
+        "name": "E2: official-evaluator trials bk64_w8 / inc_w8 / pf2_w4",
+        "hypothesis": "halving serial phases (BK=64,w8) or widening warps (w8) or doubling prefetch depth (pf2) cuts the per-chunk staging chain below the incumbent 11.58us",
+        "change": "kernel.py variants tested one at a time on the official evaluator: (a) BLOCK_K=64 num_warps=8; (b) num_warps=8 at 16x32x32; (c) prefetch depth 2 register pipeline at 16x32x32 w4",
+        "evidence": "official evaluator latencies: bk64_w8=12.480us (+7.7%), inc_w8=13.567us (+17%), pf2_w4=11.712us (+1.1%) vs incumbent 11.584us same-day. All PASS 1/1, rel err 4.77e-3 unchanged. Scores ignored (SOL reference swung 81->116us across runs; latency is the comparator per v2/v3 precedent). Probe stats: bk64_w8 192regs 0spills bar=4 (viable but slower: bigger SMEM stage per phase outweighs phase-count halving); inc_w8 118regs bar=4 fma=128 (worse: 8-warp barrier cost); pf2_w4 198regs 0spills (neutral: prefetch1 already covers cold-L2 latency).",
+        "result": "all three not_improved on the decision-grade evaluator; 16x32x32/join/prefetch1/w4 confirmed as a sharp local optimum on tiles/warps/prefetch axes",
+        "decision": "reject_and_continue",
+        "timestamp": "2026-09-20T19:34:53.171114+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": 11.712, \"performance\": \"not_improved\"}, \"wiki_usage_status\": \"not_queried\"}"
+      },
+      {
+        "index": 3,
+        "name": "E3: BK=128 spill-out + bm32/bn64 official trials",
+        "hypothesis": "bigger per-chunk stages (BK=128) or bigger output tiles (BM=32 / BN=64 at w4) reduce phase count or DRAM amplification enough to beat 11.58us",
+        "change": "probe stats for bk128/bn64_w4/bm32_w4; kernel.py official trials for bm32_w4 and bn64_w4",
+        "evidence": "probe: bk128_w4 728 spills, bk128_w8 358 spills, pf2_bk128_w8 424 spills -> 180-272us, phase-count axis beyond BK=64 is register-dead. bn64_w4 224regs 0spills bar=5; bm32_w4 206regs 0spills bar=5. Official evaluator: bm32_w4=15.408us (+33%), bn64_w4=17.280us (+49%) vs incumbent 11.584us. PASS both, rel 4.77e-3.",
+        "result": "not_improved; tile enlargement on both axes and deeper K-chunks all regress; the 64-CTA 16x32x32 grid is the parallelism/latency sweet spot",
+        "decision": "reject_and_continue",
+        "timestamp": "2026-09-20T19:39:13.900186+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": 15.408, \"performance\": \"not_improved\"}, \"wiki_usage_status\": \"not_queried\"}"
+      },
+      {
+        "index": 4,
+        "name": "E4: join-u2 (p1/p0) + cache_modifier .cg official trials",
+        "hypothesis": "stacking v4-style 2x-unroll ILP on the join structure, or bypassing L1 allocation on single-touch loads, cuts latency below 11.58us",
+        "change": "kernel.py: (a) join+unroll2+pair-prefetch (236regs 0spills in probe); (b) join+unroll2 no-prefetch (216regs); (c) incumbent + cache_modifier=.cg on all 6 loads",
+        "evidence": "official evaluator: ju2p1_w4=13.312us (+15%), ju2p0_w4=12.032us (+3.9%), cg=11.520us (-0.55%). All PASS 1/1. ju2 rel 5.34e-3 (pairwise summation, incumbent band), cg rel 4.77e-3 identical. Same-kernel official noise band across this campaign is +/-0.6% (11.576/11.584/11.648 for the identical incumbent), so cg -0.55% is WITHIN NOISE and not promotable; u2 in both variants regresses (extra live chunk buffers lengthen LDG->use distance and do not add useful ILP post-join).",
+        "result": "not_improved; unroll axis and cache-modifier axis closed. Direction state: tiles (BM/BN/BK up and down), warps 1/2/4/8, stages, prefetch depth 0/1/2, unroll 1/2, burst/full-K, batched-dot, manual-FMA, split-K, cache modifiers all falsified or neutral around the incumbent; only the gated Triton->Gluon directive remains as a structurally different lever",
+        "decision": "reject_and_continue",
+        "timestamp": "2026-09-20T19:46:30.628225+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": 11.52, \"performance\": \"not_improved\"}, \"wiki_usage_status\": \"not_queried\"}"
+      }
+    ]
+  },
+  "correctness": {
+    "status": "PASS",
+    "max_abs_err": 2.0,
+    "max_rel_err": 0.00476837158203125
+  },
+  "quality_gate": {
+    "result": "FAIL",
+    "failure_reason": "Episode 5 (full) exhaustively searched the staging-structure/tile space around the v5 join-fused incumbent (11.584us official, reproduced) on real sm_70: 10 levers trialed, all falsified or neutral on the decision-grade official evaluator. Register-wall re-confirmed for full-K burst (358-1308 spills, all C/warp combos) and BK=128; officially rejected: BK=64 w8 (+7.7%), warps=8 (+17%), prefetch-2 (+1.1%), BM=32 (+33%), BN=64 (+49%), join+unroll2 p1/p0 (+15%/+3.9%); cache_modifier=.cg -0.55% is inside the +/-0.6% same-kernel noise band and not promotable. Batched-dot and manual broadcast-FMA falsified in probe (SMEM round-trips persist). Incumbent kernel.py restored byte-identical; HEAD=7081621. Wiki query returned zero records (no_material_use)."
+  },
+  "open_directions": [
+    {
+      "direction": "Triton->Gluon conversion once the orchestrator latches the directive: explicit double-buffered SMEM/register fragment management to break the per-chunk stage->barrier->LDS chain (lds=116, bar=6 per chunk per thread at the incumbent point) that Tritons FMA lowering emits on sm_70",
+      "rationale": "carried from terminal episode journal"
+    },
+    {
+      "direction": "root-cause the shared-box probe bimodality (cross-job 11.9-18.3us for identical w4 join configs; identical-kernel win rate 0.42-0.60 under contention) before trusting probe-only ranking in future episodes",
+      "rationale": "carried from terminal episode journal"
+    },
+    {
+      "direction": "if workload shapes ever grow beyond smoke-0 (128,256,256), re-run the tile search at the new shapes — the 16x32x32/w4 optimum is shape-dependent",
+      "rationale": "carried from terminal episode journal"
+    }
+  ],
+  "git_commit_hash": null,
+  "long_horizon": {
+    "status": "pivot",
+    "candidate_commit": null,
+    "mode": "full",
+    "fast_trials": null
+  }
+}

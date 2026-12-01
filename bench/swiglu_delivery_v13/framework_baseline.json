@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "version": "v1",
+  "framework": "Triton",
+  "platform": "A100",
+  "arch": "sm_70",
+  "commit": "221436b725ee87eb308bd397a8ee0af00c6aa3bc",
+  "kernel_blob": "7310f7c03885e9c2e02246dda992f1ca7c08aa63",
+  "recorded_at": "2026-09-20T16:16:38.934154+00:00"
+}

@@ -1,0 +1,15 @@
+#!/home/zhouao/AKA/.venv-ix/bin/python
+"""sol-execbench shim: routes AKA's test_kernel.py to ix_bench on this machine.
+
+test_kernel.py resolves the evaluator via shutil.which("sol-execbench").
+Install with:  install -m 755 sol-execbench ~/.venv-ix/bin/sol-execbench
+IX_BENCH_HOME overrides the ix_bench.py location if the repo moves.
+"""
+import os
+import sys
+
+sys.path.insert(0, os.environ.get("IX_BENCH_HOME", "/home/zhouao/AKA/bench/ixbench"))
+from ix_bench import main  # noqa: E402
+
+if __name__ == "__main__":
+    raise SystemExit(main())

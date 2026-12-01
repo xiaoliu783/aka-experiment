@@ -1,0 +1,37 @@
+{
+  "version": "v0",
+  "masked": false,
+  "timestamp": "2026-09-20T15:55:22.545966+00:00",
+  "performance": {
+    "latency_us": 110.73450000000001,
+    "latency_us_geomean": 110.73450000000001,
+    "latency_us_arith_mean": 110.7345,
+    "latency_us_by_shape": {
+      "smoke-0": 110.7345
+    },
+    "measurement_scope": "real_evaluator_shapes",
+    "shape_ids_are_opaque": false,
+    "measurement_status": "complete",
+    "measured_shape_count": 1,
+    "performance_objective": "shape_speedup_arithmetic_mean",
+    "performance_score": 0.7409343971391029,
+    "speedup_vs_ref_mean": 0.7409343971391029,
+    "speedup_vs_ref_geomean": null
+  },
+  "correctness": {
+    "status": "PASS",
+    "max_abs_err": 0.0,
+    "max_rel_err": 0.0
+  },
+  "quality_gate": {
+    "result": "PASS",
+    "failure_reason": null
+  },
+  "git_commit_hash": "f65b9aff5105905ac0aa4c28ad968d638c35b395",
+  "optimization": {
+    "action_category": "baseline",
+    "action_description": "verbatim reference wrapper measured by the official full-workload evaluator",
+    "expected_impact": "correctness and latency reference for later versions",
+    "risks_and_rollback": "none; immutable V0 reference baseline"
+  }
+}

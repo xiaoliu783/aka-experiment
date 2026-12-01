@@ -1,0 +1,1 @@
+{"uuid": "smoke-0", "axes": {"B": 4, "V": 32000}, "inputs": {"logits": {"type": "custom"}, "targets": {"type": "custom"}}}

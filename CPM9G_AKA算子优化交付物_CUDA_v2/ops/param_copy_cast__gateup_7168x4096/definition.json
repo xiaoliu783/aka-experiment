@@ -1,0 +1,29 @@
+{
+  "name": "cpm9g_param_copy_cast",
+  "description": "CPM-9G optimizer param copy/cast: out_bf16 = cast(param_fp32) -- the per-step fp32 master-param -> bf16 model-param copy-back after SGD. Top-7 math operator, 197.9ms / 3.9% (both bf16<->fp32 directions merged; 6 B/elem traffic identical). Production kernel: at::native::elementwise_kernel<512,4,gpu_kernel_impl<direct_copy_kernel_cuda>>. Source: kernel_code/src_level/pytorch_aten/Copy.h; impl upstream pytorch@v2.4.1 aten/src/ATen/native/cuda/Copy.cu (via CUDALoops.cuh).",
+  "axes": {
+    "N": {
+      "type": "var",
+      "description": "flattened parameter element count"
+    }
+  },
+  "inputs": {
+    "param_fp32": {
+      "dtype": "float32",
+      "shape": [
+        "N"
+      ],
+      "description": "fp32 master param"
+    }
+  },
+  "outputs": {
+    "param_bf16": {
+      "dtype": "bfloat16",
+      "shape": [
+        "N"
+      ]
+    }
+  },
+  "reference": "import torch\n\ndef run(param_fp32):\n    return param_fp32.to(torch.bfloat16)\n",
+  "hf_id": null
+}

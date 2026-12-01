@@ -1,0 +1,262 @@
+{
+  "episode": 3,
+  "version": 4,
+  "mode": "full",
+  "fast_trials": null,
+  "status": "candidate_ready",
+  "accepted": true,
+  "violation": null,
+  "base_commit": "08110b46d3003a2db65581e898bb35d83b8beafb",
+  "episode_branch": "atrex/long-e0003-5a4a6e04",
+  "episode_head": "f7cd547ac18c055744b1855fb5e0f19f2d985e1a",
+  "candidate_commit": "f7cd547ac18c055744b1855fb5e0f19f2d985e1a",
+  "changed_paths": [
+    "kernel.py"
+  ],
+  "session_id": "dbe40fb8-dc42-4c19-a001-601bea954516",
+  "resume_count": 0,
+  "tokens": 6274634,
+  "summary": "v4: 2x K-unroll with independent fp32 accumulator pairs at 16x32x32/warps=2/stages=3 -> 21.024us vs incumbent 22.608us (-7.0%), score 4.118, multi-seed-5 ALL PASS with rel_err 5.34e-3 stable. Root-cause evidence: Triton 3.5.1 lowers tl.dot to scalar FMA on sm_70 (zero mma/wmma in PTX; tensor cores unreachable); kernel is a per-CTA serial chain of 8 [load->SMEM-stage->barrier->fragment-LDS->FMA] phases at 2.24us/iter, flat in CTA count 16->64 and worsening with split-K. Unrolling halves serialized phases within the 255-reg budget. Falsified this episode: BK=64 (10.8x), split-K 2/4/8 (all worse), BK=16, fp16-acc dot (broken+slower), tl.trans removal (neutral), 16x16/BK=64, warps=4, two-kernel split-K (neutral).",
+  "next_directions": [
+    "Triton->Gluon conversion is the remaining structural lever: on sm_70 the tl.dot FMA fallback cannot reach tensor cores and cannot hand-schedule SMEM/register fragments; a Gluon (or CUDA/PTX-level) kernel with explicit double-buffered fragment management or HMMA m8n8k4 intrinsics could break the 2.24us/iter chain",
+    "deeper unroll is register-capped at 255 (unroll2 sits at the cap); a variant with BLOCK_N=16 unroll2 halves acc regs and could allow unroll4 - expected weak given v3 BN=16 regression",
+    "per-iteration chain analysis suggests ~0.7us/iter FMA-issue floor at 2 warps; any further gain needs 4 partitions/SM busy at intensity>=8, which the 32K-output problem size cannot supply from Triton tile configs"
+  ],
+  "verification": {
+    "gate": "PASS",
+    "candidate_latency_us": 20.95974999850905,
+    "incumbent_latency_us": 22.51999857904081,
+    "improvement_pct": 8.391601309566198,
+    "candidate_performance_score": 3.8870452180905417,
+    "incumbent_performance_score": 3.5861129193849144,
+    "runs": [
+      {
+        "revision": "incumbent",
+        "repeat": 0,
+        "exit_code": 0,
+        "result": {
+          "all_pass": true,
+          "failures": [],
+          "latency_us_arith_mean": 22.528,
+          "latency_us_by_shape": {
+            "smoke-0": 22.528
+          },
+          "latency_us_geomean": 22.528,
+          "max_abs_err": 2.0,
+          "max_rel_err": 0.00476837158203125,
+          "passed": 1,
+          "performance_objective": "shape_speedup_arithmetic_mean",
+          "performance_score": 3.584494850852273,
+          "speedup_vs_ref_geomean": null,
+          "speedup_vs_ref_mean": 3.584494850852273,
+          "total": 1
+        },
+        "stdout_tail": "[test_kernel] /home/zhouao/AKA/.venv/bin/sol-execbench . --solution solution.json -o /home/zhouao/AKA/atrex-kernel-agent/.atrex-local-gateway/jobs/dv_c874d110c5dd/workspace/traces.jsonl --config config.json --timeout 1200\n\n[test_kernel] ── SOL-ExecBench result ─────────────────────────────\n  workloads PASSED         : 1/1\n  GEOMEAN kernel latency   : 22.5 us\n  arith-mean kernel latency: 22.5 us\n  mean speedup vs ref      : 3.584x   <-- OPTIMIZATION GOAL (maximize)\n  worst abs / rel error    : 2.00e+00 / 4.77e-03\n  ────────────────────────────────────────────────────────────────\n[test_kernel] RESULT_JSON={\"all_pass\": true, \"failures\": [], \"latency_us_arith_mean\": 22.528, \"latency_us_by_shape\": {\"smoke-0\": 22.528}, \"latency_us_geomean\": 22.528, \"max_abs_err\": 2.0, \"max_rel_err\": 0.00476837158203125, \"passed\": 1, \"performance_objective\": \"shape_speedup_arithmetic_mean\", \"performance_score\": 3.584494850852273, \"speedup_vs_ref_geomean\": null, \"speedup_vs_ref_mean\": 3.584494850852273, \"total\": 1}\n[test_kernel] ready-to-submit -> /home/zhouao/AKA/atrex-kernel-agent/.atrex-local-gateway/jobs/dv_c874d110c5dd/workspace/submission.json\n",
+        "stderr_tail": "Problem:  swiglu\nSolution: swiglu_triton_a100_production_v1_triton\nWorkloads: 1\nConfig:   {\"warmup_runs\": 10, \"iterations\": 50, \"lock_clocks\": false, \"benchmark_reference\": true, \"seed\": 200, \n\"timing_method\": \"cupti\"}\n⠙ Evaluating 1 workload(s)...\nSaved 1 traces to \n/home/zhouao/AKA/atrex-kernel-agent/.atrex-local-gateway/jobs/dv_c874d110c5dd/workspace/traces.jsonl\n                                                Evaluation Results                                                \n┏━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┓\n┃ #    ┃ Status                 ┃   Latency (ms) ┃       Ref (ms) ┃    Speedup ┃    Max Abs Err ┃    Max Rel Err ┃\n┡━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━┩\n│ 0    │ PASSED                 │          0.023 │          0.081 │      3.58x │       2.00e+00 │       4.77e-03 │\n└──────┴────────────────────────┴────────────────┴────────────────┴────────────┴────────────────┴────────────────┘\n\n1/1 workloads passed\n"
+      },
+      {
+        "revision": "candidate",
+        "repeat": 0,
+        "exit_code": 0,
+        "result": {
+          "all_pass": true,
+          "failures": [],
+          "latency_us_arith_mean": 20.9595,
+          "latency_us_by_shape": {
+            "smoke-0": 20.9595
+          },
+          "latency_us_geomean": 20.9595,
+          "max_abs_err": 2.0,
+          "max_rel_err": 0.005340576171875,
+          "passed": 1,
+          "performance_objective": "shape_speedup_arithmetic_mean",
+          "performance_score": 3.8710847109902433,
+          "speedup_vs_ref_geomean": null,
+          "speedup_vs_ref_mean": 3.8710847109902433,
+          "total": 1
+        },
+        "stdout_tail": "[test_kernel] /home/zhouao/AKA/.venv/bin/sol-execbench . --solution solution.json -o /home/zhouao/AKA/atrex-kernel-agent/.atrex-local-gateway/jobs/dv_c874d110c5dd/workspace/traces.jsonl --config config.json --timeout 1200\n\n[test_kernel] ── SOL-ExecBench result ─────────────────────────────\n  workloads PASSED         : 1/1\n  GEOMEAN kernel latency   : 21.0 us\n  arith-mean kernel latency: 21.0 us\n  mean speedup vs ref      : 3.871x   <-- OPTIMIZATION GOAL (maximize)\n  worst abs / rel error    : 2.00e+00 / 5.34e-03\n  ────────────────────────────────────────────────────────────────\n[test_kernel] RESULT_JSON={\"all_pass\": true, \"failures\": [], \"latency_us_arith_mean\": 20.9595, \"latency_us_by_shape\": {\"smoke-0\": 20.9595}, \"latency_us_geomean\": 20.9595, \"max_abs_err\": 2.0, \"max_rel_err\": 0.005340576171875, \"passed\": 1, \"performance_objective\": \"shape_speedup_arithmetic_mean\", \"performance_score\": 3.8710847109902433, \"speedup_vs_ref_geomean\": null, \"speedup_vs_ref_mean\": 3.8710847109902433, \"total\": 1}\n[test_kernel] ready-to-submit -> /home/zhouao/AKA/atrex-kernel-agent/.atrex-local-gateway/jobs/dv_c874d110c5dd/workspace/submission.json\n",
+        "stderr_tail": "Problem:  swiglu\nSolution: swiglu_triton_a100_production_v1_triton\nWorkloads: 1\nConfig:   {\"warmup_runs\": 10, \"iterations\": 50, \"lock_clocks\": false, \"benchmark_reference\": true, \"seed\": 200, \n\"timing_method\": \"cupti\"}\n⠋ Evaluating 1 workload(s)...\nSaved 1 traces to \n/home/zhouao/AKA/atrex-kernel-agent/.atrex-local-gateway/jobs/dv_c874d110c5dd/workspace/traces.jsonl\n                                                Evaluation Results                                                \n┏━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┓\n┃ #    ┃ Status                 ┃   Latency (ms) ┃       Ref (ms) ┃    Speedup ┃    Max Abs Err ┃    Max Rel Err ┃\n┡━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━┩\n│ 0    │ PASSED                 │          0.021 │          0.081 │      3.87x │       2.00e+00 │       5.34e-03 │\n└──────┴────────────────────────┴────────────────┴────────────────┴────────────┴────────────────┴────────────────┘\n\n1/1 workloads passed\n"
+      },
+      {
+        "revision": "candidate",
+        "repeat": 1,
+        "exit_code": 0,
+        "result": {
+          "all_pass": true,
+          "failures": [],
+          "latency_us_arith_mean": 20.96,
+          "latency_us_by_shape": {
+            "smoke-0": 20.96
+          },
+          "latency_us_geomean": 20.96,
+          "max_abs_err": 2.0,
+          "max_rel_err": 0.005340576171875,
+          "passed": 1,
+          "performance_objective": "shape_speedup_arithmetic_mean",
+          "performance_score": 3.90300572519084,
+          "speedup_vs_ref_geomean": null,
+          "speedup_vs_ref_mean": 3.90300572519084,
+          "total": 1
+        },
+        "stdout_tail": "[test_kernel] /home/zhouao/AKA/.venv/bin/sol-execbench . --solution solution.json -o /home/zhouao/AKA/atrex-kernel-agent/.atrex-local-gateway/jobs/dv_c874d110c5dd/workspace/traces.jsonl --config config.json --timeout 1200\n\n[test_kernel] ── SOL-ExecBench result ─────────────────────────────\n  workloads PASSED         : 1/1\n  GEOMEAN kernel latency   : 21.0 us\n  arith-mean kernel latency: 21.0 us\n  mean speedup vs ref      : 3.903x   <-- OPTIMIZATION GOAL (maximize)\n  worst abs / rel error    : 2.00e+00 / 5.34e-03\n  ────────────────────────────────────────────────────────────────\n[test_kernel] RESULT_JSON={\"all_pass\": true, \"failures\": [], \"latency_us_arith_mean\": 20.96, \"latency_us_by_shape\": {\"smoke-0\": 20.96}, \"latency_us_geomean\": 20.96, \"max_abs_err\": 2.0, \"max_rel_err\": 0.005340576171875, \"passed\": 1, \"performance_objective\": \"shape_speedup_arithmetic_mean\", \"performance_score\": 3.90300572519084, \"speedup_vs_ref_geomean\": null, \"speedup_vs_ref_mean\": 3.90300572519084, \"total\": 1}\n[test_kernel] ready-to-submit -> /home/zhouao/AKA/atrex-kernel-agent/.atrex-local-gateway/jobs/dv_c874d110c5dd/workspace/submission.json\n",
+        "stderr_tail": "Problem:  swiglu\nSolution: swiglu_triton_a100_production_v1_triton\nWorkloads: 1\nConfig:   {\"warmup_runs\": 10, \"iterations\": 50, \"lock_clocks\": false, \"benchmark_reference\": true, \"seed\": 200, \n\"timing_method\": \"cupti\"}\n⠙ Evaluating 1 workload(s)...\nSaved 1 traces to \n/home/zhouao/AKA/atrex-kernel-agent/.atrex-local-gateway/jobs/dv_c874d110c5dd/workspace/traces.jsonl\n                                                Evaluation Results                                                \n┏━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┓\n┃ #    ┃ Status                 ┃   Latency (ms) ┃       Ref (ms) ┃    Speedup ┃    Max Abs Err ┃    Max Rel Err ┃\n┡━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━┩\n│ 0    │ PASSED                 │          0.021 │          0.082 │      3.90x │       2.00e+00 │       5.34e-03 │\n└──────┴────────────────────────┴────────────────┴────────────────┴────────────┴────────────────┴────────────────┘\n\n1/1 workloads passed\n"
+      },
+      {
+        "revision": "incumbent",
+        "repeat": 1,
+        "exit_code": 0,
+        "result": {
+          "all_pass": true,
+          "failures": [],
+          "latency_us_arith_mean": 22.511999999999997,
+          "latency_us_by_shape": {
+            "smoke-0": 22.511999999999997
+          },
+          "latency_us_geomean": 22.511999999999997,
+          "max_abs_err": 2.0,
+          "max_rel_err": 0.00476837158203125,
+          "passed": 1,
+          "performance_objective": "shape_speedup_arithmetic_mean",
+          "performance_score": 3.587730987917556,
+          "speedup_vs_ref_geomean": null,
+          "speedup_vs_ref_mean": 3.587730987917556,
+          "total": 1
+        },
+        "stdout_tail": "[test_kernel] /home/zhouao/AKA/.venv/bin/sol-execbench . --solution solution.json -o /home/zhouao/AKA/atrex-kernel-agent/.atrex-local-gateway/jobs/dv_c874d110c5dd/workspace/traces.jsonl --config config.json --timeout 1200\n\n[test_kernel] ── SOL-ExecBench result ─────────────────────────────\n  workloads PASSED         : 1/1\n  GEOMEAN kernel latency   : 22.5 us\n  arith-mean kernel latency: 22.5 us\n  mean speedup vs ref      : 3.588x   <-- OPTIMIZATION GOAL (maximize)\n  worst abs / rel error    : 2.00e+00 / 4.77e-03\n  ────────────────────────────────────────────────────────────────\n[test_kernel] RESULT_JSON={\"all_pass\": true, \"failures\": [], \"latency_us_arith_mean\": 22.511999999999997, \"latency_us_by_shape\": {\"smoke-0\": 22.511999999999997}, \"latency_us_geomean\": 22.511999999999997, \"max_abs_err\": 2.0, \"max_rel_err\": 0.00476837158203125, \"passed\": 1, \"performance_objective\": \"shape_speedup_arithmetic_mean\", \"performance_score\": 3.587730987917556, \"speedup_vs_ref_geomean\": null, \"speedup_vs_ref_mean\": 3.587730987917556, \"total\": 1}\n[test_kernel] ready-to-submit -> /home/zhouao/AKA/atrex-kernel-agent/.atrex-local-gateway/jobs/dv_c874d110c5dd/workspace/submission.json\n",
+        "stderr_tail": "Problem:  swiglu\nSolution: swiglu_triton_a100_production_v1_triton\nWorkloads: 1\nConfig:   {\"warmup_runs\": 10, \"iterations\": 50, \"lock_clocks\": false, \"benchmark_reference\": true, \"seed\": 200, \n\"timing_method\": \"cupti\"}\n⠙ Evaluating 1 workload(s)...\nSaved 1 traces to \n/home/zhouao/AKA/atrex-kernel-agent/.atrex-local-gateway/jobs/dv_c874d110c5dd/workspace/traces.jsonl\n                                                Evaluation Results                                                \n┏━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┓\n┃ #    ┃ Status                 ┃   Latency (ms) ┃       Ref (ms) ┃    Speedup ┃    Max Abs Err ┃    Max Rel Err ┃\n┡━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━┩\n│ 0    │ PASSED                 │          0.023 │          0.081 │      3.59x │       2.00e+00 │       4.77e-03 │\n└──────┴────────────────────────┴────────────────┴────────────────┴────────────┴────────────────┴────────────────┘\n\n1/1 workloads passed\n"
+      }
+    ],
+    "error": null,
+    "artifact": "/home/zhouao/AKA/atrex-kernel-agent/.atrex_long_horizon_worktrees/kernel_opt_swiglu_triton_a100_production/e0003-5de6e76a/verification_artifacts/.atrex_long_horizon_verify/29e36d6d33c04be0809861cb5672dc18/result.json"
+  },
+  "telemetry": {
+    "summary": ".atrex_long_horizon/episodes/e0003/telemetry.summary.json",
+    "measurement": "unavailable",
+    "reason_codes": [
+      "overlapping_phase",
+      "unclosed_phase"
+    ]
+  },
+  "journal": {
+    "schema_version": 1,
+    "episode": 3,
+    "memory_version": 4,
+    "base_commit": "08110b46d3003a2db65581e898bb35d83b8beafb",
+    "episode_branch": "atrex/long-e0003-5a4a6e04",
+    "state": "candidate_ready",
+    "experiments": [
+      {
+        "name": "profile incumbent v3 on sm_70 (NCU blocked, fallback driver)",
+        "hypothesis": "incumbent 16x32x32/warps=2 kernel at 22.6us evaluator latency is GPU-latency-bound: 64 CTAs on 80 SMs with an 8-trip serial K loop and ineffective software pipelining (v2 showed num_stages 1/2/3 identical)",
+        "change": "no code change; fallback CUDA-event + CUDA-graph-replay timing driver at profiles/episode_3/harness/profile_driver.py (NCU unavailable: ERR_NVGPUCTRPERM); measurement-only instrumentation",
+        "evidence": "real HW Tesla V100-SXM2-32GB sm_70 80 SMs; torch 2.9.1+cu128, triton 3.5.1; compiled kernel n_regs=207 n_spills=0 shared=4096B warps=2 stages=3; grid=(8,8)=64 CTAs=128 warps on 80 SMs; graph-replay candidate GPU 20.34us vs evaluator 22.6us (6.04us replay floor); graph-replay torch reference only 14.84us GPU (candidate is 1.6x SLOWER than cuBLAS on pure GPU time; the 4.04 score is methodology-derived); host per-call floor ~33us/amortized 75.8us confirms CPU-dispatch-bound per-call timing unusable locally",
+        "result": "bottleneck localized: latency-bound serial K-loop at severe under-occupancy; roofline headroom ~30x (compute 0.27us, memory 0.43us vs 14.3us kernel); direction: raise memory-level parallelism (split-K / fatter K-trips)",
+        "evaluation": {
+          "correctness": "pass",
+          "performance": "unknown",
+          "latency_us": 22.608,
+          "kernel_hash": ""
+        },
+        "decision": "keep_as_best",
+        "wiki_usage_status": "no_material_use",
+        "wiki_query_ids": [
+          "wiki-query-c6a05b1ebda34eec9a75553a2a511a2b"
+        ],
+        "timestamp": "2026-09-20T17:21:03.726923+00:00"
+      },
+      {
+        "name": "E2: BLOCK_K 32->64 at 16x32/warps=2/stages=3",
+        "hypothesis": "halving K-loop trips 8->4 with 64-wide contiguous loads shortens the serial latency chain; per-thread operand budget (~80 halves + 16 acc regs) estimated inside the 255-reg ceiling at the spill-free 16x32/warps=2 point",
+        "change": "kernel.py run(): BLOCK_K 32->64 ONLY; everything else identical to incumbent 08110b4",
+        "evidence": "official base-seed evaluator: PASS 1/1, latency 243.262us, score 0.385 (incumbent 22.608us)",
+        "result": "not_improved: 10.8x regression. Hypothesis falsified: the register ceiling binds at BLOCK_K=64 even with 16x32/warps=2 tiles (dual fp32 acc + MMAv1 operand fragments for two 32x64 fp16 weight tiles). Consistent with v2 trial 4 at 32x32/warps=4. E3 (BLOCK_K=128) skipped: strictly larger operand footprint than an already-10.8x-regressed config carries no information. Reverted with git checkout.",
+        "evaluation": {
+          "correctness": "pass",
+          "performance": "not_improved",
+          "latency_us": 243.262,
+          "kernel_hash": ""
+        },
+        "decision": "reject_and_continue",
+        "wiki_usage_status": "not_queried",
+        "timestamp": "2026-09-20T17:25:22.514697+00:00"
+      },
+      {
+        "name": "FMA-fallback discovery + cost decomposition probes",
+        "hypothesis": "incumbent kernel time splits between global loads and dot machinery in measurable proportions",
+        "change": "no candidate change; probe-only kernel variants in profiles/episode_3/harness (loads+elementwise-only, MMA-only, PTX instruction-mix dumps, K-iteration and CTA-count scaling)",
+        "evidence": "PTX of incumbent: 512 fma.rn.f32, ZERO mma/wmma/ldmatrix/cp.async, target sm_70 -> Triton 3.5.1 lowers tl.dot to scalar CUDA-core FMA on sm_70 (Volta MMAv1 codegen absent; tensor cores unreachable from Triton). Loads-only probe: 9.77us graph (~3.7us kernel) for the identical load stream -> dot/SMEM-staging machinery ~10.6us of the 14.3us kernel. K-scaling: fixed ~8.9us graph + 2.24us per K-iteration serial chain. CTA-scaling: flat 16->64 CTAs (20.2us), 2x at 128 -> per-CTA serial latency-bound, NOT parallelism-bound",
+        "result": "root cause: 8 serialized [load->SMEM stage->bar->fragment LDS->FMA] phases; Triton FMA path reloads replicated operands from SMEM per iteration (142 ld.shared + 14 st.shared static); further experiments must attack phase count or phase length",
+        "evaluation": {
+          "correctness": "unknown",
+          "performance": "unknown",
+          "latency_us": null,
+          "kernel_hash": ""
+        },
+        "decision": "keep_as_best",
+        "wiki_usage_status": "not_queried",
+        "timestamp": "2026-09-20T18:01:41.607886+00:00"
+      },
+      {
+        "name": "E4: split-K single kernel, fp32 atomic partials + last-CTA epilogue",
+        "hypothesis": "splitting K across 2-8x more CTAs shortens each CTA serial chain and overlaps load latency",
+        "change": "kernel.py rewritten with _swiglu_splitk_kernel (grid axis pid_k, atomic_add partials, acq_rel counter, volatile reload, last-CTA silu*up epilogue); per-call torch.zeros workspace",
+        "evidence": "driver graph-replay GPU time: SPLIT_K=2 26.06us, SPLIT_K=4 26.34us, SPLIT_K=8 32.40us vs incumbent 20.34us; all spill-free (212 regs)",
+        "result": "not_improved at every split factor, monotonically worse with more splits -> per-iteration serial chain, not CTA count, is binding (confirmed later by K/CTA scaling probes); reverted before evaluator run",
+        "evaluation": {
+          "correctness": "pass",
+          "performance": "not_improved",
+          "latency_us": 26.06,
+          "kernel_hash": ""
+        },
+        "decision": "reject_and_continue",
+        "wiki_usage_status": "not_queried",
+        "timestamp": "2026-09-20T18:01:59.261014+00:00"
+      },
+      {
+        "name": "probe battery: BK=16, fp16-acc dot, tl.trans removal, 16x16+BK=64, unroll2 warp/stage variants",
+        "hypothesis": "each variant attacks serial phase cost: fewer operand regs (BK=16), 2x FMA rate (fp16 packed), fewer SMEM conversions (no trans), fewer phases (BK=64 small tile)",
+        "change": "driver-only probe kernels (never committed)",
+        "evidence": "in-job graph-replay deltas vs same-job base: BK=16 +2.3us worse; ACC16 fp16 dot numerically broken (rel err 354) and slower; trans removal neutral (26.5 vs 26.6us) -> tl.trans is layout-folded; 16x16/BK=64 worse (26.4-32.6us); unroll2 w4 worse, 32x32 spills (14)",
+        "result": "all falsified; only unroll2 16x32x32 w2 s3 showed repeated in-job wins (+0.28/+2.42us) at 255 regs 0 spills",
+        "evaluation": {
+          "correctness": "unknown",
+          "performance": "not_improved",
+          "latency_us": null,
+          "kernel_hash": ""
+        },
+        "decision": "reject_and_continue",
+        "wiki_usage_status": "not_queried",
+        "timestamp": "2026-09-20T18:02:06.109906+00:00"
+      },
+      {
+        "name": "E7: 2x K-unroll with independent accumulator pairs (16x32x32, warps=2, stages=3)",
+        "hypothesis": "processing two adjacent K-chunks per loop iteration halves the serialized staging phases 8->4, attacking the measured 2.24us/iter serial chain while keeping tile shapes at the v3 sweet spot",
+        "change": "kernel.py: K-loop body duplicated over chunks 2k and 2k+1 with four fp32 accumulators (gate/up x chain1/chain2), pairwise combined after the loop; tiles 16x32x32, warps=2, stages=3 unchanged; masked second chunk keeps arbitrary-K correctness",
+        "evidence": "official base-seed evaluator: PASS 1/1, latency 21.024us (incumbent 22.608us, -7.0%; same-kernel reproducibility in v3 was +/-0.07% so this is far beyond noise), score 4.118; compiled 255 regs 0 spills; multi-seed 5 gate: ALL PASS, max_rel_err 5.34e-3 stable across all 6 seeds (incumbent band 4.77e-3; pairwise summation ordering only)",
+        "result": "improved: 22.608 -> 21.024us evaluator (-7.0%), graph-replay in-job deltas +0.28/+2.42us corroborate; serial-phase-count hypothesis CONFIRMED as far as register budget allows (255 regs caps deeper unroll)",
+        "evaluation": {
+          "correctness": "pass",
+          "performance": "improved",
+          "latency_us": 21.024,
+          "kernel_hash": ""
+        },
+        "decision": "promote",
+        "wiki_usage_status": "not_queried",
+        "timestamp": "2026-09-20T18:02:22.271901+00:00"
+      }
+    ],
+    "outcome": {
+      "summary": "v4: 2x K-unroll with independent fp32 accumulator pairs at 16x32x32/warps=2/stages=3 -> 21.024us vs incumbent 22.608us (-7.0%), score 4.118, multi-seed-5 ALL PASS with rel_err 5.34e-3 stable. Root-cause evidence: Triton 3.5.1 lowers tl.dot to scalar FMA on sm_70 (zero mma/wmma in PTX; tensor cores unreachable); kernel is a per-CTA serial chain of 8 [load->SMEM-stage->barrier->fragment-LDS->FMA] phases at 2.24us/iter, flat in CTA count 16->64 and worsening with split-K. Unrolling halves serialized phases within the 255-reg budget. Falsified this episode: BK=64 (10.8x), split-K 2/4/8 (all worse), BK=16, fp16-acc dot (broken+slower), tl.trans removal (neutral), 16x16/BK=64, warps=4, two-kernel split-K (neutral).",
+      "next_directions": [
+        "Triton->Gluon conversion is the remaining structural lever: on sm_70 the tl.dot FMA fallback cannot reach tensor cores and cannot hand-schedule SMEM/register fragments; a Gluon (or CUDA/PTX-level) kernel with explicit double-buffered fragment management or HMMA m8n8k4 intrinsics could break the 2.24us/iter chain",
+        "deeper unroll is register-capped at 255 (unroll2 sits at the cap); a variant with BLOCK_N=16 unroll2 halves acc regs and could allow unroll4 - expected weak given v3 BN=16 regression",
+        "per-iteration chain analysis suggests ~0.7us/iter FMA-issue floor at 2 warps; any further gain needs 4 partitions/SM busy at intensity>=8, which the 32K-output problem size cannot supply from Triton tile configs"
+      ],
+      "selected_experiment_index": 6
+    },
+    "created_at": "2026-09-20T17:12:25.996336+00:00",
+    "finalized_at": "2026-09-20T18:03:09.506304+00:00",
+    "candidate_commit": "f7cd547ac18c055744b1855fb5e0f19f2d985e1a"
+  }
+}

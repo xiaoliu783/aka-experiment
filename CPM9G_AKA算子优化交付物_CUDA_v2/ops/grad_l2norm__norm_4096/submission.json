@@ -1,0 +1,25 @@
+{
+  "name": "grad_l2norm__norm_4096_v0",
+  "definition": "cpm9g_grad_l2norm",
+  "author": "aka-claude-session",
+  "description": "v2 shape-specialized (norm_4096) — 5-round CUDA opt",
+  "spec": {
+    "languages": [
+      "cuda_cpp"
+    ],
+    "target_hardware": [
+      "LOCAL"
+    ],
+    "entry_point": "kernel.py::run",
+    "dependencies": [
+      "cuda_cpp"
+    ],
+    "destination_passing_style": true
+  },
+  "sources": [
+    {
+      "path": "kernel.py",
+      "content": "\"\"\"v4: v3 + small-n path widened to 1024 threads (norm_4096: 256 threads x\n16 iters -> 1024 x 4; single launch unchanged). v3 base: size-adaptive grid.\n\nv2 (1.477x) fixed v1's two problems (2 launches for tiny n; unbounded\nn/256 blocks + O(blocks) final loop for large n) with fixed 4096 blocks.\nBlock-count probe on ivcore11 (two-kernel total, vs aten vector_norm):\n  n=4.19M  : b1024 30us  b2048 33  b4096 41  b8192 59  | aten 49us\n  n=29.4M  : b1024 203us b2048 203 b4096 198 b8192 202 | aten 369us\n  n=122.6M : b1024 762us b2048 771 b4096 765 b8192 752 | aten 1389us\n=> blocks = clamp(n/8192, 1024, 8192) wins at every size. Small-n path\nunchanged: n <= 262144 -> single block, single launch.\n\"\"\"\nimport os\n\nos.environ.setdefault(\"CUDA_HOME\", \"/usr/local/corex\")\n\nimport torch  # noqa: E402,F401\nfrom torch.utils.cpp_extension import load_inline  # noqa: E402\n\n_CPP = \"void l2_out(const torch::Tensor& grad_flat, torch::Tensor& out);\"\n\n_CU = r\"\"\"\n#include <torch/extension.h>\n#include <c10/cuda/CUDAStream.h>\n\ntemplate <int BLOCK>\n__device__ __forceinline__ float block_reduce_sum(float acc) {\n    __shared__ float sm[BLOCK];\n    sm[threadIdx.x] = acc;\n    __syncthreads();\n    for (int s = BLOCK / 2; s > 0; s >>= 1) {\n        if (threadIdx.x < s) sm[threadIdx.x] += sm[threadIdx.x + s];\n        __syncthreads();\n    }\n    return sm[0];\n}\n\n__global__ void l2_small_k(const float* __restrict__ x,\n                           float* __restrict__ out, long n) {\n    float acc = 0.f;\n    for (long i = threadIdx.x; i < n; i += blockDim.x) {\n        float v = x[i];\n        acc += v * v;\n    }\n    float total = block_reduce_sum<1024>(acc);\n    if (threadIdx.x == 0) out[0] = sqrtf(total);\n}\n\n__global__ void sqsum_gs_k(const float* __restrict__ x,\n                           float* __restrict__ part, long n) {\n    float acc = 0.f;\n    const long stride = (long)gridDim.x * blockDim.x;\n    for (long i = (long)blockIdx.x * blockDim.x + threadIdx.x; i < n;\n         i += stride) {\n        float v = x[i];\n        acc += v * v;\n    }\n    float total = block_reduce_sum<256>(acc);\n    if (threadIdx.x == 0) part[blockIdx.x] = total;\n}\n\n__global__ void final_k(const float* __restrict__ part,\n                        float* __restrict__ out, long npart) {\n    float acc = 0.f;\n    for (long i = threadIdx.x; i < npart; i += blockDim.x) acc += part[i];\n    float total = block_reduce_sum<256>(acc);\n    if (threadIdx.x == 0) out[0] = sqrtf(total);\n}\n\nvoid l2_out(const torch::Tensor& grad_flat, torch::Tensor& out) {\n    const long n = grad_flat.numel();\n    const float* xp = static_cast<const float*>(grad_flat.data_ptr());\n    float* op = static_cast<float*>(out.data_ptr());\n    auto stream = c10::cuda::getCurrentCUDAStream();\n    if (n <= 262144) {\n        l2_small_k<<<1, 1024, 0, stream>>>(xp, op, n);\n        return;\n    }\n    long blocks = n / 8192;\n    if (blocks < 1024) blocks = 1024;\n    if (blocks > 8192) blocks = 8192;\n    static torch::Tensor part;\n    if (!part.defined()) part = torch::empty({8192}, grad_flat.options());\n    sqsum_gs_k<<<blocks, 256, 0, stream>>>(xp, part.data_ptr<float>(), n);\n    final_k<<<1, 256, 0, stream>>>(part.data_ptr<float>(), op, blocks);\n}\n\"\"\"\n\n_mod = load_inline(name=\"cpm9g_grad_l2norm_v4\", cpp_sources=_CPP, cuda_sources=_CU,\n                   functions=[\"l2_out\"], extra_cuda_cflags=[\"-O3\"], verbose=False)\n\nrun = _mod.l2_out\n"
+    }
+  ]
+}

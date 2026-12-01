@@ -1,0 +1,25 @@
+{
+  "name": "grad_add__down_4096x3584_v0",
+  "definition": "cpm9g_grad_add",
+  "author": "aka-claude-session",
+  "description": "v2 shape-specialized (down_4096x3584) — 5-round CUDA opt",
+  "spec": {
+    "languages": [
+      "cuda_cpp"
+    ],
+    "target_hardware": [
+      "LOCAL"
+    ],
+    "entry_point": "kernel.py::run",
+    "dependencies": [
+      "cuda_cpp"
+    ],
+    "destination_passing_style": true
+  },
+  "sources": [
+    {
+      "path": "kernel.py",
+      "content": "\"\"\"v3: revert to v1 scalar kernel (best measured; probes: scalar 685 GB/s >\nILP4 668 > ILP8 658 > float4 597 > bf16x8 356 > aten 667 for 2R+1W), keep\nthe v2 zero-overhead call path (run = pybind alias).\"\"\"\nimport os\n\nos.environ.setdefault(\"CUDA_HOME\", \"/usr/local/corex\")\n\nimport torch  # noqa: E402,F401\nfrom torch.utils.cpp_extension import load_inline  # noqa: E402\n\n_CPP = (\"void add_out(const torch::Tensor& main_grad, const torch::Tensor& grad,\"\n        \" torch::Tensor& out);\")\n\n_CU = r\"\"\"\n#include <torch/extension.h>\n#include <c10/cuda/CUDAStream.h>\n#include <c10/util/BFloat16.h>\n\n__global__ void add_k(const float* __restrict__ a,\n                      const c10::BFloat16* __restrict__ b,\n                      float* __restrict__ o, long n) {\n    long i = (long)blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) o[i] = a[i] + float(b[i]);\n}\n\nvoid add_out(const torch::Tensor& main_grad, const torch::Tensor& grad,\n             torch::Tensor& out) {\n    const long n = out.numel();\n    add_k<<<(n + 255) / 256, 256, 0, c10::cuda::getCurrentCUDAStream()>>>(\n        static_cast<const float*>(main_grad.data_ptr()),\n        static_cast<const c10::BFloat16*>(grad.data_ptr()),\n        static_cast<float*>(out.data_ptr()), n);\n}\n\"\"\"\n\n_mod = load_inline(name=\"cpm9g_grad_add_v3\", cpp_sources=_CPP, cuda_sources=_CU,\n                   functions=[\"add_out\"], extra_cuda_cflags=[\"-O3\"], verbose=False)\n\nrun = _mod.add_out\n"
+    }
+  ]
+}

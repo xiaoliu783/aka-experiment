@@ -1,0 +1,6 @@
+{
+ "seed": 200,
+ "warmup_runs": 10,
+ "iterations": 50,
+ "benchmark_reference": true
+}

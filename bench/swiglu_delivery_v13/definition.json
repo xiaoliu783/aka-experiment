@@ -1,0 +1,52 @@
+{
+  "name": "swiglu",
+  "description": "Swiglu",
+  "axes": {
+    "M": {
+      "type": "var",
+      "description": "Number of tokens"
+    },
+    "K": {
+      "type": "var",
+      "description": "Input feature dimension"
+    },
+    "N": {
+      "type": "var",
+      "description": "Intermediate (gate/up) feature dimension"
+    }
+  },
+  "inputs": {
+    "x": {
+      "dtype": "float16",
+      "shape": [
+        "M",
+        "K"
+      ]
+    },
+    "w_gate": {
+      "dtype": "float16",
+      "shape": [
+        "N",
+        "K"
+      ]
+    },
+    "w_up": {
+      "dtype": "float16",
+      "shape": [
+        "N",
+        "K"
+      ]
+    }
+  },
+  "outputs": {
+    "out": {
+      "dtype": "float16",
+      "shape": [
+        "M",
+        "N"
+      ]
+    }
+  },
+  "reference": "import torch\n\ndef run(x, w_gate, w_up):\n    gate = torch.matmul(x, w_gate.transpose(-2, -1))\n    up = torch.matmul(x, w_up.transpose(-2, -1))\n    return torch.nn.functional.silu(gate) * up\n",
+  "hf_id": null
+}

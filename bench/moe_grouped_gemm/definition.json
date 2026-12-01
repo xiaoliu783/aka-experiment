@@ -1,0 +1,57 @@
+{
+  "name": "moe_grouped_gemm",
+  "description": "Moe Grouped Gemm",
+  "axes": {
+    "M": {
+      "type": "var",
+      "description": "Number of tokens"
+    },
+    "K": {
+      "type": "var",
+      "description": "Input feature dimension"
+    },
+    "E": {
+      "type": "var",
+      "description": "Number of experts"
+    },
+    "N": {
+      "type": "var",
+      "description": "Output feature dimension per expert"
+    }
+  },
+  "custom_inputs_entrypoint": "generate_inputs",
+  "inputs": {
+    "x": {
+      "dtype": "float16",
+      "shape": [
+        "M",
+        "K"
+      ]
+    },
+    "weights": {
+      "dtype": "float16",
+      "shape": [
+        "E",
+        "N",
+        "K"
+      ]
+    },
+    "expert_ids": {
+      "dtype": "int64",
+      "shape": [
+        "M"
+      ]
+    }
+  },
+  "outputs": {
+    "out": {
+      "dtype": "float16",
+      "shape": [
+        "M",
+        "N"
+      ]
+    }
+  },
+  "reference": "import torch\n\ndef generate_inputs(axes_and_scalars, device):\n    M = axes_and_scalars[\"M\"]\n    K = axes_and_scalars[\"K\"]\n    E = axes_and_scalars[\"E\"]\n    N = axes_and_scalars[\"N\"]\n    x = torch.randn((M, K), device=device, dtype=torch.float16)\n    weights = torch.randn((E, N, K), device=device, dtype=torch.float16)\n    # expert_ids must be valid expert indices in [0, E)\n    expert_ids = torch.randint(0, E, (M,), device=device, dtype=torch.int64)\n    return {\"x\": x, \"weights\": weights, \"expert_ids\": expert_ids}\n\ndef run(x, weights, expert_ids):\n    # Grouped GEMM reference: each token is routed to one expert.\n    out = torch.empty((x.shape[0], weights.shape[1]), device=x.device, dtype=x.dtype)\n    for expert in range(weights.shape[0]):\n        mask = expert_ids == expert\n        if mask.any():\n            out[mask] = x[mask].matmul(weights[expert].transpose(-2, -1))\n    return out\n",
+  "hf_id": null
+}

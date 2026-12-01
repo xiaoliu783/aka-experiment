@@ -1,0 +1,1 @@
+{"uuid": "smoke-0", "axes": {"B": 4, "H": 8, "S": 128, "D": 64}, "inputs": {"q": {"type": "random"}, "k": {"type": "random"}, "v": {"type": "random"}}}

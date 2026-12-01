@@ -1,0 +1,42 @@
+{
+  "name": "fm9g4b_bda_dxscale",
+  "description": "FM9G-4B bda backward dx = grad*scale in bf16 (eager `g * scale` bitwise), completing the fused bda autograd Function. FM9G-4B (jiuge-training, 62L/h2560/ffn6400/vocab73448/GQA40+4) TP4 CPT seq512 mbs1 gbs16 full-recompute, per-rank dimension.",
+  "axes": {
+    "R": {
+      "type": "var",
+      "description": "token rows"
+    },
+    "H": {
+      "type": "var",
+      "description": "hidden size"
+    }
+  },
+  "inputs": {
+    "grad": {
+      "dtype": "bfloat16",
+      "shape": [
+        "R",
+        "1",
+        "H"
+      ],
+      "description": "grad of bda output"
+    },
+    "scale": {
+      "dtype": "float32",
+      "shape": null,
+      "description": "1.4/sqrt(62)"
+    }
+  },
+  "outputs": {
+    "out": {
+      "dtype": "bfloat16",
+      "shape": [
+        "R",
+        "1",
+        "H"
+      ]
+    }
+  },
+  "reference": "import torch\n\n\ndef run(grad, scale):\n    return grad * scale\n",
+  "hf_id": null
+}

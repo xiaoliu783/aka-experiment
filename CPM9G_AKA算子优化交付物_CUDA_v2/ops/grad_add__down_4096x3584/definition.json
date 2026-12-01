@@ -1,0 +1,36 @@
+{
+  "name": "cpm9g_grad_add",
+  "description": "CPM-9G DDP fp32 main-grad accumulation: out = main_grad + grad (fp32 += bf16, out-of-place equivalent of main_grad.add_(grad)). Top-2 math operator, 1368.0ms / 26.7% of non-comm GPU time (4 ranks x steps 9-10). Production kernel: at::native::elementwise_kernel<512,4,gpu_kernel_impl<CUDAFunctor_add<float>>> (non-vectorized due to mixed fp32/bf16 operands). Source: kernel_code/src_level/pytorch_aten/CUDALoops.cuh L173; functor upstream pytorch@v2.4.1 BinaryAddSubKernel.cu.",
+  "axes": {
+    "N": {
+      "type": "var",
+      "description": "flattened parameter element count"
+    }
+  },
+  "inputs": {
+    "main_grad": {
+      "dtype": "float32",
+      "shape": [
+        "N"
+      ],
+      "description": "fp32 DDP main grad accumulator"
+    },
+    "grad": {
+      "dtype": "bfloat16",
+      "shape": [
+        "N"
+      ],
+      "description": "bf16 microbatch grad"
+    }
+  },
+  "outputs": {
+    "out": {
+      "dtype": "float32",
+      "shape": [
+        "N"
+      ]
+    }
+  },
+  "reference": "import torch\n\ndef run(main_grad, grad):\n    return main_grad + grad\n",
+  "hf_id": null
+}

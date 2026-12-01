@@ -1,0 +1,1 @@
+{"uuid": "seq512_h2560", "axes": {"R": 512, "H": 2560}, "inputs": {"grad": {"type": "random"}, "scale": {"type": "scalar", "value": 0.1778001778002667}}}

@@ -1,0 +1,24 @@
+{
+  "name": "bda_dxscale__seq512_h2560_v5",
+  "definition": "fm9g4b_bda_dxscale",
+  "author": "aka-claude-session",
+  "description": "v5 冻结复测：取 v0-v4 最优 v4 (0.9698)",
+  "spec": {
+    "languages": [
+      "cuda_cpp"
+    ],
+    "target_hardware": [
+      "LOCAL"
+    ],
+    "entry_point": "kernel.py::run",
+    "dependencies": [
+      "cuda_cpp"
+    ],
+    "destination_passing_style": true
+  },
+  "sources": [
+    {
+      "path": "kernel.py"
+    }
+  ]
+}

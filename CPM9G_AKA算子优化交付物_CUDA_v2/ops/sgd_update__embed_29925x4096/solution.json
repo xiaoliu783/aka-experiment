@@ -1,0 +1,24 @@
+{
+  "name": "sgd_update__embed_29925x4096_v0",
+  "definition": "cpm9g_sgd_update",
+  "author": "aka-claude-session",
+  "description": "v2 shape-specialized (embed_29925x4096) \u2014 5-round CUDA opt",
+  "spec": {
+    "languages": [
+      "cuda_cpp"
+    ],
+    "target_hardware": [
+      "LOCAL"
+    ],
+    "entry_point": "kernel.py::run",
+    "dependencies": [
+      "cuda_cpp"
+    ],
+    "destination_passing_style": true
+  },
+  "sources": [
+    {
+      "path": "kernel.py"
+    }
+  ]
+}

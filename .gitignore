@@ -1,0 +1,65 @@
+# === 虚拟环境 ===
+.venv/
+.venv-ix/
+.venv*/
+venv/
+env/
+
+# === 模型权重（巨大，二进制） ===
+weights/
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.safetensors
+*.bin
+*.pt
+*.ckpt
+
+# === 编译/构建缓存与产物 ===
+__pycache__/
+*.py[cod]
+*$py.class
+*.o
+*.so
+*.so.*
+*.a
+*.cu.o
+*.ptx
+*.cubin
+*.fatbin
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+.torch_extensions/
+*.egg-info/
+build/
+dist/
+.eggs/
+
+# === 编译好的运行时（corex-rt bin/lib64） ===
+corex-rt/
+
+# === 任务/队列运行数据库与日志（aka_runs*/gw/* 等大文件） ===
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.stdout
+*.stderr
+*.log
+
+# === 嵌套 git 仓库：只提交文件内容，不当作 gitlink ===
+.git
+
+# 临时备份的嵌套 .git（提交后恢复）
+.git.aka-bak
+
+# === 网关/任务运行时（gw 队列数据库、gateway 工作目录） ===
+gw/
+gateway/
+gateway8001/
+gateway8003/
+.torch_ext/

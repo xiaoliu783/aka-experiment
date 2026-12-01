@@ -1,0 +1,24 @@
+{
+  "name": "grad_l2norm__gateup_7168x4096_v0",
+  "definition": "cpm9g_grad_l2norm",
+  "author": "aka-claude-session",
+  "description": "v2 shape-specialized (gateup_7168x4096) \u2014 5-round CUDA opt",
+  "spec": {
+    "languages": [
+      "cuda_cpp"
+    ],
+    "target_hardware": [
+      "LOCAL"
+    ],
+    "entry_point": "kernel.py::run",
+    "dependencies": [
+      "cuda_cpp"
+    ],
+    "destination_passing_style": true
+  },
+  "sources": [
+    {
+      "path": "kernel.py"
+    }
+  ]
+}

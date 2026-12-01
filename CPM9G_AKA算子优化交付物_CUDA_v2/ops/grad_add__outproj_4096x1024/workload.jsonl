@@ -1,0 +1,1 @@
+{"uuid": "outproj_4096x1024", "axes": {"N": 4194304}, "inputs": {"main_grad": {"type": "random"}, "grad": {"type": "random"}}}

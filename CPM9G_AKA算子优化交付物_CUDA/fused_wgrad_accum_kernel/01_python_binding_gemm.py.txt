@@ -1,0 +1,60 @@
+import torch
+import torch.distributed.distributed_c10d as c10d
+from typing import Iterable, Optional, List, Tuple, Union
+import math
+
+from transformer_engine.common.optimizing_config import get_opt_config
+from .. import ixte_torch
+from .communication import NormalOverlapCommunicatorWrapper, get_communicator_for_group
+import functools
+from ..constants import TE_DType, Torch_DType
+from ..utils import assert_dim_for_fp8_exec, get_torch_dtype, set_torch_dtype
+
+from ..tensor.quantized_tensor import Quantizer, QuantizedTensor
+from ..tensor._internal.float8_tensor_base import Float8TensorBase
+from ..tensor._internal.gpfp8_tensor_base import GroupFP8TensorBase
+from ..tensor.float8_tensor import Float8Tensor, Float8Quantizer
+from ..tensor.gpfp8_tensor import  GroupFP8Tensor, GroupFP8Quantizer
+
+@functools.lru_cache(maxsize=None)
+def _empty_tensor() -> torch.Tensor:
+    """Get tensor with no entries and no data"""
+    return torch.Tensor()
+
+def gemm_with_blocklimit(
+    A: torch.Tensor, B: torch.Tensor, C: torch.Tensor, limit_block: bool = True, fusion_grad: bool = False
+) -> None:
+    return ixte_torch._gemm_with_blocklimit(
+        A, B, C, limit_block and get_opt_config().tp_overlap_gemm_limit_block, fusion_grad
+    )
+
+
+def gemm_overlap_with_ag_p2p_v2(
+    A: torch.Tensor,
+    B: torch.Tensor,
+    out: torch.Tensor = None,
+    workspace: torch.Tensor = None,
+    out_dtype: Optional[torch.dtype] = None,
+    quantization_params: Optional[Quantizer] = None,
+    layout: str = "TN",
+    bias: Optional[torch.Tensor] = None,
+    tp_comm: NormalOverlapCommunicatorWrapper = None,
+    total_input: Optional[torch.Tensor] = None,
+    limit_block: bool = True,
+    fp8: bool = False,
+) -> None:
+    assert tp_comm != None, f"GEMM with overlap must have communicator."
+    assert layout in ("TN", "NN"), f"GEMM with overlap layout {layout} not supported."
+    transa = layout[0] == "T"
+    transb = layout[1] == "T"
+    # assert quantization_params is None, "FP8 output not supported yet"
+    empty_tensor = _empty_tensor()
+
+    rank = tp_comm.get_rank()
+    world_size = tp_comm.get_world_size()
+
+    workspace = workspace if workspace is not None else empty_tensor
+    out_dtype = out_dtype if out_dtype is not None else B.dtype
+
+    if out is None:
+        A0 = [math.prod(A.size()[:-1])]

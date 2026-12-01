@@ -1,0 +1,72 @@
+{
+  "version": "v11",
+  "masked": false,
+  "timestamp": "2026-09-21T01:06:48.283769+00:00",
+  "performance": {
+    "latency_us": 9.984500000000002,
+    "latency_us_geomean": 9.984500000000002,
+    "latency_us_arith_mean": 9.9845,
+    "latency_us_by_shape": {
+      "smoke-0": 9.9845
+    },
+    "measurement_scope": "real_evaluator_shapes",
+    "shape_ids_are_opaque": false,
+    "measurement_status": "complete",
+    "measured_shape_count": 1,
+    "expected_shape_count": null,
+    "shape_measurement_repeats": 1,
+    "measurement_subject": "episode_head",
+    "measurement_source": "episode_evaluator_result",
+    "carried_from_version": null,
+    "performance_objective": "shape_speedup_arithmetic_mean",
+    "performance_score": 9.858380489759126,
+    "speedup_vs_ref_mean": 9.858380489759126,
+    "speedup_vs_ref_geomean": null
+  },
+  "optimization": {
+    "action_category": "long_horizon_episode",
+    "action_description": "invalid_handoff",
+    "expected_impact": "episode exploration did not produce a promotable improvement",
+    "risks_and_rollback": "incumbent kernel was preserved"
+  },
+  "profile_evidence": {
+    "tool_used": "episode journal",
+    "evidence_summary": "1 structured experiments",
+    "bottleneck_type": "episode-derived",
+    "evidence_chain": "episode evidence -> terminal handoff -> no promotion"
+  },
+  "experience": {
+    "experiment_count": 1,
+    "recorded_experiment_count": 1,
+    "experiments": [
+      {
+        "index": 1,
+        "name": "E1: incumbent reproduce + mandatory Wiki query + MMA feasibility recon",
+        "hypothesis": "v10 Gluon wide-LDS incumbent reproduces in its canonical 9.96-10.05us band; Wiki may hold A100/swiglu records; Gluon exposes enough surface (inline_asm_elementwise, DistributedLinearLayout, memdesc slice/load) to express Volta mma.sync.m8n8k4",
+        "change": "no code change; official test_kernel.py base seed via sandbox; gpu-wiki query with exact campaign request string; static inspection of triton 3.5.1 gluon package and libtriton strings",
+        "evidence": "OFFICIAL: PASS 9.9845us score 9.858 max_rel 4.77e-3 (in-band vs canonical v10 9.96us/8.13). Wiki query wiki-query-ff6257b0f6c144fe8651eaad40a8f6bd returned ZERO records (no A100 arch records; internal store unavailable). Recon: libtriton.so retains mma.sync.aligned.m8n8k4.row.col.f32.f16.f16.f32 lowering strings; gluon exposes inline_asm_elementwise (re-exported tl_core builtin), DistributedLinearLayout(reg/lane/warp/block bases), memdesc slice+load; NO gluon dot/mma op for sm_70. Element-count algebra: per mma m8n8k4 A=4xfp16, B=4xfp16, D=4xf32, so pack=4 with tuple outputs supports warp-tile m16n8 (2 m-tiles) as 2-mma calls with args (c0,c1,a_mt0,a_mt1,b) all 4-elem",
+        "result": "baseline confirmed; direction set: Volta HMMA via gluon inline_asm_elementwise with fp16 SMEM staging (merges open_directions 1+2 from v10 memory); pack=4 tuple-output structure solves the broadcast-element-count constraint",
+        "decision": "reject_and_continue",
+        "timestamp": "2026-09-20T23:40:33.656273+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": 9.9845, \"performance\": \"unknown\"}, \"wiki_query_ids\": [\"wiki-query-ff6257b0f6c144fe8651eaad40a8f6bd\"], \"wiki_usage_status\": \"no_material_use\"}"
+      }
+    ]
+  },
+  "correctness": {
+    "status": "PASS",
+    "max_abs_err": 2.0,
+    "max_rel_err": 0.00476837158203125
+  },
+  "quality_gate": {
+    "result": "FAIL",
+    "failure_reason": "session failed: exit=1 timeout=False"
+  },
+  "open_directions": [],
+  "git_commit_hash": null,
+  "long_horizon": {
+    "status": "invalid_handoff",
+    "candidate_commit": null,
+    "mode": "full",
+    "fast_trials": null
+  }
+}

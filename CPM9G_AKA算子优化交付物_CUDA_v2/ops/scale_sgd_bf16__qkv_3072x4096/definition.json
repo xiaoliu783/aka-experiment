@@ -1,0 +1,52 @@
+{
+ "name": "cpm9g_scale_sgd_bf16",
+ "description": "CPM-9G fused optimizer step: master = param - lr*scale*grad (fp32), model = cast_bf16(master) -- fuses production's three separate kernels: clip_grads multi_tensor_scale_impl (grad *= clip_coef, fp32 in-place), apex FusedSGD step (param.add(grad, alpha=-lr)), and the fp32->bf16 master->model copy-back (multi_tensor_scale_impl scale=1 cast). Unfused traffic 26 B/elem (scale 8 + sgd 12 + copy 6); fused 14 B/elem (8R + 4W + 2W). Production lr=1e-5, scale=clip_coef~2e-4; benchmark uses lr=0.1 scale=0.5 so the update is visible at bf16 resolution (correctness sensitivity).",
+ "axes": {
+  "N": {
+   "type": "var",
+   "description": "element count (per-rank flattened param)"
+  }
+ },
+ "inputs": {
+  "param": {
+   "dtype": "float32",
+   "shape": [
+    "N"
+   ],
+   "description": "fp32 master param"
+  },
+  "grad": {
+   "dtype": "float32",
+   "shape": [
+    "N"
+   ],
+   "description": "fp32 main grad (pre-scale)"
+  },
+  "lr": {
+   "dtype": "float32",
+   "shape": null,
+   "description": "learning rate"
+  },
+  "scale": {
+   "dtype": "float32",
+   "shape": null,
+   "description": "clip coefficient"
+  }
+ },
+ "outputs": {
+  "master_out": {
+   "dtype": "float32",
+   "shape": [
+    "N"
+   ]
+  },
+  "model_out": {
+   "dtype": "bfloat16",
+   "shape": [
+    "N"
+   ]
+  }
+ },
+ "reference": "import torch\n\n\ndef run(param, grad, lr, scale):\n    master = param - lr * scale * grad\n    return master, master.to(torch.bfloat16)\n",
+ "hf_id": null
+}

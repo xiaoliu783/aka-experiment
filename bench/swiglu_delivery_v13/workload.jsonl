@@ -1,0 +1,1 @@
+{"uuid": "smoke-0", "axes": {"M": 128, "K": 256, "N": 256}, "inputs": {"x": {"type": "random"}, "w_gate": {"type": "random"}, "w_up": {"type": "random"}}}

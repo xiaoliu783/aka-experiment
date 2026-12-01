@@ -1,0 +1,16 @@
+[aka_opt_kernels_cuda] patch hit counts:
+  grad_add                     11700
+  grad_fill                    15
+  grad_fill_elems              32873533440
+  grad_scale_calls             15
+  l2_calls                     15
+  l2_plan_built                1
+  l2_tensors                   1950
+  rmsnorm_calls                3840
+  scale_plan_built             1
+  scale_tensors                2925
+  sgd_fastpath                 15
+  sgd_plan_built               1
+  sgd_tensors                  2925
+[aka_opt_kernels_cuda] patch hit counts:
+  grad_add                     11700

@@ -1,0 +1,1 @@
+{"uuid": "smoke-0", "axes": {"M": 128, "K": 256, "E": 8, "N": 256}, "inputs": {"x": {"type": "custom"}, "weights": {"type": "custom"}, "expert_ids": {"type": "custom"}}}

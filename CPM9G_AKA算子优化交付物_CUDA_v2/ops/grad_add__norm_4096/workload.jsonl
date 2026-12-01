@@ -1,0 +1,1 @@
+{"uuid": "norm_4096", "axes": {"N": 4096}, "inputs": {"main_grad": {"type": "random"}, "grad": {"type": "random"}}}

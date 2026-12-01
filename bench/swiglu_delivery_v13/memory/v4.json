@@ -1,0 +1,144 @@
+{
+  "version": "v4",
+  "masked": false,
+  "timestamp": "2026-09-20T18:05:14.899911+00:00",
+  "performance": {
+    "latency_us": 20.95974999850905,
+    "latency_us_geomean": 20.95974999850905,
+    "latency_us_arith_mean": 20.96,
+    "latency_us_by_shape": {
+      "smoke-0": 20.95974999850905
+    },
+    "measurement_scope": "real_evaluator_shapes",
+    "shape_ids_are_opaque": false,
+    "measurement_status": "complete",
+    "measured_shape_count": 1,
+    "expected_shape_count": null,
+    "shape_measurement_repeats": 2,
+    "measurement_subject": "candidate",
+    "measurement_source": "authoritative_verification",
+    "comparison_method": "same_allocation_abba",
+    "carried_from_version": null,
+    "performance_objective": "shape_speedup_arithmetic_mean",
+    "performance_score": 3.8870452180905417,
+    "speedup_vs_ref_mean": 3.8870452180905417,
+    "speedup_vs_ref_geomean": null,
+    "tflops_peak_utilization_pct": null,
+    "bandwidth_peak_utilization_pct": null,
+    "authoritative_improvement_pct": 8.391601309566198
+  },
+  "optimization": {
+    "action_category": "long_horizon_episode",
+    "action_description": "v4: 2x K-unroll with independent fp32 accumulator pairs at 16x32x32/warps=2/stages=3 -> 21.024us vs incumbent 22.608us (-7.0%), score 4.118, multi-seed-5 ALL PASS with rel_err 5.34e-3 stable. Root-cause evidence: Triton 3.5.1 lowers tl.dot to scalar FMA on sm_70 (zero mma/wmma in PTX; tensor cores unreachable); kernel is a per-CTA serial chain of 8 [load->SMEM-stage->barrier->fragment-LDS->FMA] phases at 2.24us/iter, flat in CTA count 16->64 and worsening with split-K. Unrolling halves serialized phases within the 255-reg budget. Falsified this episode: BK=64 (10.8x), split-K 2/4/8 (all worse), BK=16, fp16-acc dot (broken+slower), tl.trans removal (neutral), 16x16/BK=64, warps=4, two-kernel split-K (neutral).",
+    "expected_impact": "independently verified incumbent/candidate latency reduction",
+    "risks_and_rollback": "candidate retained on isolated episode branch"
+  },
+  "profile_evidence": {
+    "tool_used": "episode-owned profiler evidence plus supervisor ABBA",
+    "evidence_summary": "6 structured experiments",
+    "bottleneck_type": "episode-derived",
+    "evidence_chain": "episode evidence -> candidate -> independent ABBA -> promotion"
+  },
+  "experience": {
+    "experiment_count": 6,
+    "recorded_experiment_count": 6,
+    "experiments": [
+      {
+        "index": 1,
+        "name": "profile incumbent v3 on sm_70 (NCU blocked, fallback driver)",
+        "hypothesis": "incumbent 16x32x32/warps=2 kernel at 22.6us evaluator latency is GPU-latency-bound: 64 CTAs on 80 SMs with an 8-trip serial K loop and ineffective software pipelining (v2 showed num_stages 1/2/3 identical)",
+        "change": "no code change; fallback CUDA-event + CUDA-graph-replay timing driver at profiles/episode_3/harness/profile_driver.py (NCU unavailable: ERR_NVGPUCTRPERM); measurement-only instrumentation",
+        "evidence": "real HW Tesla V100-SXM2-32GB sm_70 80 SMs; torch 2.9.1+cu128, triton 3.5.1; compiled kernel n_regs=207 n_spills=0 shared=4096B warps=2 stages=3; grid=(8,8)=64 CTAs=128 warps on 80 SMs; graph-replay candidate GPU 20.34us vs evaluator 22.6us (6.04us replay floor); graph-replay torch reference only 14.84us GPU (candidate is 1.6x SLOWER than cuBLAS on pure GPU time; the 4.04 score is methodology-derived); host per-call floor ~33us/amortized 75.8us confirms CPU-dispatch-bound per-call timing unusable locally",
+        "result": "bottleneck localized: latency-bound serial K-loop at severe under-occupancy; roofline headroom ~30x (compute 0.27us, memory 0.43us vs 14.3us kernel); direction: raise memory-level parallelism (split-K / fatter K-trips)",
+        "decision": "keep_as_best",
+        "timestamp": "2026-09-20T17:21:03.726923+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": 22.608, \"performance\": \"unknown\"}, \"wiki_query_ids\": [\"wiki-query-c6a05b1ebda34eec9a75553a2a511a2b\"], \"wiki_usage_status\": \"no_material_use\"}"
+      },
+      {
+        "index": 2,
+        "name": "E2: BLOCK_K 32->64 at 16x32/warps=2/stages=3",
+        "hypothesis": "halving K-loop trips 8->4 with 64-wide contiguous loads shortens the serial latency chain; per-thread operand budget (~80 halves + 16 acc regs) estimated inside the 255-reg ceiling at the spill-free 16x32/warps=2 point",
+        "change": "kernel.py run(): BLOCK_K 32->64 ONLY; everything else identical to incumbent 08110b4",
+        "evidence": "official base-seed evaluator: PASS 1/1, latency 243.262us, score 0.385 (incumbent 22.608us)",
+        "result": "not_improved: 10.8x regression. Hypothesis falsified: the register ceiling binds at BLOCK_K=64 even with 16x32/warps=2 tiles (dual fp32 acc + MMAv1 operand fragments for two 32x64 fp16 weight tiles). Consistent with v2 trial 4 at 32x32/warps=4. E3 (BLOCK_K=128) skipped: strictly larger operand footprint than an already-10.8x-regressed config carries no information. Reverted with git checkout.",
+        "decision": "reject_and_continue",
+        "timestamp": "2026-09-20T17:25:22.514697+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": 243.262, \"performance\": \"not_improved\"}, \"wiki_usage_status\": \"not_queried\"}"
+      },
+      {
+        "index": 3,
+        "name": "FMA-fallback discovery + cost decomposition probes",
+        "hypothesis": "incumbent kernel time splits between global loads and dot machinery in measurable proportions",
+        "change": "no candidate change; probe-only kernel variants in profiles/episode_3/harness (loads+elementwise-only, MMA-only, PTX instruction-mix dumps, K-iteration and CTA-count scaling)",
+        "evidence": "PTX of incumbent: 512 fma.rn.f32, ZERO mma/wmma/ldmatrix/cp.async, target sm_70 -> Triton 3.5.1 lowers tl.dot to scalar CUDA-core FMA on sm_70 (Volta MMAv1 codegen absent; tensor cores unreachable from Triton). Loads-only probe: 9.77us graph (~3.7us kernel) for the identical load stream -> dot/SMEM-staging machinery ~10.6us of the 14.3us kernel. K-scaling: fixed ~8.9us graph + 2.24us per K-iteration serial chain. CTA-scaling: flat 16->64 CTAs (20.2us), 2x at 128 -> per-CTA serial latency-bound, NOT parallelism-bound",
+        "result": "root cause: 8 serialized [load->SMEM stage->bar->fragment LDS->FMA] phases; Triton FMA path reloads replicated operands from SMEM per iteration (142 ld.shared + 14 st.shared static); further experiments must attack phase count or phase length",
+        "decision": "keep_as_best",
+        "timestamp": "2026-09-20T18:01:41.607886+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"unknown\", \"kernel_hash\": \"\", \"latency_us\": null, \"performance\": \"unknown\"}, \"wiki_usage_status\": \"not_queried\"}"
+      },
+      {
+        "index": 4,
+        "name": "E4: split-K single kernel, fp32 atomic partials + last-CTA epilogue",
+        "hypothesis": "splitting K across 2-8x more CTAs shortens each CTA serial chain and overlaps load latency",
+        "change": "kernel.py rewritten with _swiglu_splitk_kernel (grid axis pid_k, atomic_add partials, acq_rel counter, volatile reload, last-CTA silu*up epilogue); per-call torch.zeros workspace",
+        "evidence": "driver graph-replay GPU time: SPLIT_K=2 26.06us, SPLIT_K=4 26.34us, SPLIT_K=8 32.40us vs incumbent 20.34us; all spill-free (212 regs)",
+        "result": "not_improved at every split factor, monotonically worse with more splits -> per-iteration serial chain, not CTA count, is binding (confirmed later by K/CTA scaling probes); reverted before evaluator run",
+        "decision": "reject_and_continue",
+        "timestamp": "2026-09-20T18:01:59.261014+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": 26.06, \"performance\": \"not_improved\"}, \"wiki_usage_status\": \"not_queried\"}"
+      },
+      {
+        "index": 5,
+        "name": "probe battery: BK=16, fp16-acc dot, tl.trans removal, 16x16+BK=64, unroll2 warp/stage variants",
+        "hypothesis": "each variant attacks serial phase cost: fewer operand regs (BK=16), 2x FMA rate (fp16 packed), fewer SMEM conversions (no trans), fewer phases (BK=64 small tile)",
+        "change": "driver-only probe kernels (never committed)",
+        "evidence": "in-job graph-replay deltas vs same-job base: BK=16 +2.3us worse; ACC16 fp16 dot numerically broken (rel err 354) and slower; trans removal neutral (26.5 vs 26.6us) -> tl.trans is layout-folded; 16x16/BK=64 worse (26.4-32.6us); unroll2 w4 worse, 32x32 spills (14)",
+        "result": "all falsified; only unroll2 16x32x32 w2 s3 showed repeated in-job wins (+0.28/+2.42us) at 255 regs 0 spills",
+        "decision": "reject_and_continue",
+        "timestamp": "2026-09-20T18:02:06.109906+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"unknown\", \"kernel_hash\": \"\", \"latency_us\": null, \"performance\": \"not_improved\"}, \"wiki_usage_status\": \"not_queried\"}"
+      },
+      {
+        "index": 6,
+        "name": "E7: 2x K-unroll with independent accumulator pairs (16x32x32, warps=2, stages=3)",
+        "hypothesis": "processing two adjacent K-chunks per loop iteration halves the serialized staging phases 8->4, attacking the measured 2.24us/iter serial chain while keeping tile shapes at the v3 sweet spot",
+        "change": "kernel.py: K-loop body duplicated over chunks 2k and 2k+1 with four fp32 accumulators (gate/up x chain1/chain2), pairwise combined after the loop; tiles 16x32x32, warps=2, stages=3 unchanged; masked second chunk keeps arbitrary-K correctness",
+        "evidence": "official base-seed evaluator: PASS 1/1, latency 21.024us (incumbent 22.608us, -7.0%; same-kernel reproducibility in v3 was +/-0.07% so this is far beyond noise), score 4.118; compiled 255 regs 0 spills; multi-seed 5 gate: ALL PASS, max_rel_err 5.34e-3 stable across all 6 seeds (incumbent band 4.77e-3; pairwise summation ordering only)",
+        "result": "improved: 22.608 -> 21.024us evaluator (-7.0%), graph-replay in-job deltas +0.28/+2.42us corroborate; serial-phase-count hypothesis CONFIRMED as far as register budget allows (255 regs caps deeper unroll)",
+        "decision": "promote",
+        "timestamp": "2026-09-20T18:02:22.271901+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": 21.024, \"performance\": \"improved\"}, \"wiki_usage_status\": \"not_queried\"}"
+      }
+    ]
+  },
+  "correctness": {
+    "status": "PASS",
+    "max_abs_err": 2.0,
+    "max_rel_err": 0.005340576171875
+  },
+  "quality_gate": {
+    "result": "PASS",
+    "failure_reason": null
+  },
+  "open_directions": [
+    {
+      "direction": "Triton->Gluon conversion is the remaining structural lever: on sm_70 the tl.dot FMA fallback cannot reach tensor cores and cannot hand-schedule SMEM/register fragments; a Gluon (or CUDA/PTX-level) kernel with explicit double-buffered fragment management or HMMA m8n8k4 intrinsics could break the 2.24us/iter chain",
+      "rationale": "carried from terminal episode journal"
+    },
+    {
+      "direction": "deeper unroll is register-capped at 255 (unroll2 sits at the cap); a variant with BLOCK_N=16 unroll2 halves acc regs and could allow unroll4 - expected weak given v3 BN=16 regression",
+      "rationale": "carried from terminal episode journal"
+    },
+    {
+      "direction": "per-iteration chain analysis suggests ~0.7us/iter FMA-issue floor at 2 warps; any further gain needs 4 partitions/SM busy at intensity>=8, which the 32K-output problem size cannot supply from Triton tile configs",
+      "rationale": "carried from terminal episode journal"
+    }
+  ],
+  "git_commit_hash": "f7cd547ac18c055744b1855fb5e0f19f2d985e1a",
+  "long_horizon": {
+    "status": "candidate_ready",
+    "mode": "full",
+    "verification": "abba",
+    "fast_trials": null
+  }
+}

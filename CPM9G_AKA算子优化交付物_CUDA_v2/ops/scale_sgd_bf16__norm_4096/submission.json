@@ -1,0 +1,25 @@
+{
+  "name": "scale_sgd_bf16__norm_4096_v0",
+  "definition": "cpm9g_scale_sgd_bf16",
+  "author": "aka-claude-session",
+  "description": "v2 fused scale+sgd+bf16, shape-specialized norm_4096",
+  "spec": {
+    "languages": [
+      "cuda_cpp"
+    ],
+    "target_hardware": [
+      "LOCAL"
+    ],
+    "entry_point": "kernel.py::run",
+    "dependencies": [
+      "cuda_cpp"
+    ],
+    "destination_passing_style": true
+  },
+  "sources": [
+    {
+      "path": "kernel.py",
+      "content": "\"\"\"v2_scale_sgd_bf16_norm_4096_v1: scale_sgd_bf16 vec=2 block=1024 (v2 shape-specialized CUDA).\"\"\"\nimport os\n\nos.environ.setdefault(\"CUDA_HOME\", \"/usr/local/corex\")\n\nimport torch  # noqa: E402,F401\nfrom torch.utils.cpp_extension import load_inline  # noqa: E402\n\n_CPP = 'void kfun(const torch::Tensor& param, const torch::Tensor& grad, double lr, double scale, torch::Tensor& master_out, torch::Tensor& model_out);'\n\n_CU = '\\n#include <torch/extension.h>\\n#include <c10/cuda/CUDAStream.h>\\n#include <c10/util/BFloat16.h>\\n\\n__global__ void kfun_k(const float* __restrict__ p, const float* __restrict__ g, float ls, float* __restrict__ mo, c10::BFloat16* __restrict__ bo, long n) {\\n    const long stride = (long)gridDim.x * 1024 * 2;\\n    for (long base = ((long)blockIdx.x * 1024) * 2 + threadIdx.x;\\n         base < n; base += stride) {\\n        #pragma unroll\\n        for (int k = 0; k < 2; ++k) {\\n            const long i = base + (long)k * 1024;\\n            if (i < n) { float m = p[i] - ls * g[i]; mo[i] = m; bo[i] = c10::BFloat16(m); }\\n        }\\n    }\\n}\\n\\nvoid kfun(const torch::Tensor& param, const torch::Tensor& grad, double lr, double scale, torch::Tensor& master_out, torch::Tensor& model_out) {\\n    const long n = master_out.numel();\\n    const long chunk = 1024 * 2;\\n    long grid = (n + chunk - 1) / chunk;\\n    const long maxgrid = 65535L * 16;\\n    if (grid > maxgrid) grid = maxgrid;\\n    kfun_k<<<grid, 1024, 0, c10::cuda::getCurrentCUDAStream()>>>(param.data_ptr<float>(), grad.data_ptr<float>(), (float)(lr*scale), master_out.data_ptr<float>(), (c10::BFloat16*)model_out.data_ptr(), n);\\n}\\n'\n\n_mod = load_inline(name=\"v2_scale_sgd_bf16_norm_4096_v1\", cpp_sources=_CPP, cuda_sources=_CU,\n                   functions=[\"kfun\"], extra_cuda_cflags=[\"-O3\"], verbose=False)\n\nrun = _mod.kfun\n"
+    }
+  ]
+}

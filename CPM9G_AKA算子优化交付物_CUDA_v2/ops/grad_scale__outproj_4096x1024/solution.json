@@ -1,0 +1,24 @@
+{
+  "name": "grad_scale__outproj_4096x1024_v0",
+  "definition": "cpm9g_grad_scale",
+  "author": "aka-claude-session",
+  "description": "v2 shape-specialized (outproj_4096x1024) \u2014 5-round CUDA opt",
+  "spec": {
+    "languages": [
+      "cuda_cpp"
+    ],
+    "target_hardware": [
+      "LOCAL"
+    ],
+    "entry_point": "kernel.py::run",
+    "dependencies": [
+      "cuda_cpp"
+    ],
+    "destination_passing_style": true
+  },
+  "sources": [
+    {
+      "path": "kernel.py"
+    }
+  ]
+}

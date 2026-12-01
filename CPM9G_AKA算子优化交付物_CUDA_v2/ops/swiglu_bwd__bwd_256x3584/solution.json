@@ -1,0 +1,24 @@
+{
+  "name": "swiglu_bwd__bwd_256x3584_v0",
+  "definition": "cpm9g_swiglu_bwd",
+  "author": "aka-claude-session",
+  "description": "v2 CUDA rewrite (was torch.compile) \u2014 shape-specialized bwd_256x3584",
+  "spec": {
+    "languages": [
+      "cuda_cpp"
+    ],
+    "target_hardware": [
+      "LOCAL"
+    ],
+    "entry_point": "kernel.py::run",
+    "dependencies": [
+      "cuda_cpp"
+    ],
+    "destination_passing_style": true
+  },
+  "sources": [
+    {
+      "path": "kernel.py"
+    }
+  ]
+}

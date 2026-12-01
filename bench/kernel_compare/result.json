@@ -1,0 +1,364 @@
+{
+  "official_cupti": {
+    "method": "SOL-ExecBench time_runnable(methodology='cupti'): serialized per-call, first-kernel-start to last-kernel-end span (incl. inter-kernel gaps & memcpy)",
+    "params": {
+      "warmup": 10,
+      "iterations": 50,
+      "seed": 200,
+      "atol": 0.01,
+      "rtol": 0.01,
+      "compile_mode": "max-autotune-no-cudagraphs"
+    },
+    "environment": {
+      "gpu": "Tesla V100-SXM2-32GB",
+      "torch": "2.9.1+cu128"
+    },
+    "timestamp": "2026-09-24T02:04:57",
+    "results": {
+      "swiglu": {
+        "eager": {
+          "latency_us": 100.77,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 0.0,
+            "passed": true
+          },
+          "speedup_vs_eager": 1.0
+        },
+        "compile": {
+          "latency_us": 61.7,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 1.0,
+            "passed": true
+          },
+          "speedup_vs_eager": 1.633
+        },
+        "cuda": {
+          "latency_us": 5.49,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 2.0,
+            "passed": true
+          },
+          "speedup_vs_eager": 18.355
+        },
+        "compile_cudagraphs": {
+          "latency_us": 85.95,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 1.0,
+            "passed": true
+          },
+          "speedup_vs_eager": 1.172
+        },
+        "gluon_v13": {
+          "latency_us": 9.66,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 2.0,
+            "passed": true
+          },
+          "speedup_vs_eager": 10.432
+        }
+      },
+      "dense_fused_attention": {
+        "eager": {
+          "latency_us": 126.89,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 0.0,
+            "passed": true
+          },
+          "speedup_vs_eager": 1.0
+        },
+        "compile": {
+          "latency_us": 19.31,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 0.0009765625,
+            "passed": true
+          },
+          "speedup_vs_eager": 6.571
+        },
+        "cuda": {
+          "latency_us": 16.9,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 0.0009765625,
+            "passed": true
+          },
+          "speedup_vs_eager": 7.508
+        }
+      },
+      "moe_grouped_gemm": {
+        "eager": {
+          "latency_us": 2995.11,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 0.0,
+            "passed": true
+          },
+          "speedup_vs_eager": 1.0
+        },
+        "compile": {
+          "latency_us": 13.81,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 0.015625,
+            "passed": true
+          },
+          "speedup_vs_eager": 216.88
+        },
+        "cuda": {
+          "latency_us": 13.71,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 0.015625,
+            "passed": true
+          },
+          "speedup_vs_eager": 218.462
+        }
+      },
+      "residual_add_rmsnorm": {
+        "eager": {
+          "latency_us": 167.05,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 0.0,
+            "passed": true
+          },
+          "speedup_vs_eager": 1.0
+        },
+        "compile": {
+          "latency_us": 2.85,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 0.00390625,
+            "passed": true
+          },
+          "speedup_vs_eager": 58.614
+        },
+        "cuda": {
+          "latency_us": 2.94,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 0.0,
+            "passed": true
+          },
+          "speedup_vs_eager": 56.82
+        }
+      },
+      "vocab_parallel_cross_entropy": {
+        "eager": {
+          "latency_us": 39.39,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 0.0,
+            "passed": true
+          },
+          "speedup_vs_eager": 1.0
+        },
+        "compile": {
+          "latency_us": 90.32,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 0.0,
+            "passed": true
+          },
+          "speedup_vs_eager": 0.436
+        },
+        "cuda": {
+          "latency_us": 5.18,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 0.0,
+            "passed": true
+          },
+          "speedup_vs_eager": 7.604
+        }
+      }
+    }
+  },
+  "do_bench": {
+    "method": "triton.testing.do_bench (pipelined, no per-call sync, median)",
+    "params": {
+      "warmup_ms": 25,
+      "rep_ms": 100,
+      "seed": 200,
+      "atol": 0.01,
+      "rtol": 0.01,
+      "compile_mode": "max-autotune-no-cudagraphs"
+    },
+    "environment": {
+      "gpu": "Tesla V100-SXM2-32GB",
+      "torch": "2.9.1+cu128"
+    },
+    "timestamp": "2026-09-24T02:05:20",
+    "results": {
+      "swiglu": {
+        "eager": {
+          "latency_us": 22.24,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 0.0,
+            "passed": true
+          },
+          "speedup_vs_eager": 1.0
+        },
+        "compile": {
+          "latency_us": 50.18,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 1.0,
+            "passed": true
+          },
+          "speedup_vs_eager": 0.443
+        },
+        "cuda": {
+          "latency_us": 7.71,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 2.0,
+            "passed": true
+          },
+          "speedup_vs_eager": 2.885
+        },
+        "compile_cudagraphs": {
+          "latency_us": 59.68,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 1.0,
+            "passed": true
+          },
+          "speedup_vs_eager": 0.373
+        },
+        "gluon_v13": {
+          "latency_us": 10.91,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 2.0,
+            "passed": true
+          },
+          "speedup_vs_eager": 2.038
+        }
+      },
+      "dense_fused_attention": {
+        "eager": {
+          "latency_us": 24.42,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 0.0,
+            "passed": true
+          },
+          "speedup_vs_eager": 1.0
+        },
+        "compile": {
+          "latency_us": 19.74,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 0.0009765625,
+            "passed": true
+          },
+          "speedup_vs_eager": 1.237
+        },
+        "cuda": {
+          "latency_us": 16.93,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 0.0009765625,
+            "passed": true
+          },
+          "speedup_vs_eager": 1.442
+        }
+      },
+      "moe_grouped_gemm": {
+        "eager": {
+          "latency_us": 2113.7,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 0.0,
+            "passed": true
+          },
+          "speedup_vs_eager": 1.0
+        },
+        "compile": {
+          "latency_us": 20.06,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 0.015625,
+            "passed": true
+          },
+          "speedup_vs_eager": 105.369
+        },
+        "cuda": {
+          "latency_us": 14.75,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 0.015625,
+            "passed": true
+          },
+          "speedup_vs_eager": 143.302
+        }
+      },
+      "residual_add_rmsnorm": {
+        "eager": {
+          "latency_us": 21.47,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 0.0,
+            "passed": true
+          },
+          "speedup_vs_eager": 1.0
+        },
+        "compile": {
+          "latency_us": 5.41,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 0.00390625,
+            "passed": true
+          },
+          "speedup_vs_eager": 3.969
+        },
+        "cuda": {
+          "latency_us": 5.79,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 0.0,
+            "passed": true
+          },
+          "speedup_vs_eager": 3.708
+        }
+      },
+      "vocab_parallel_cross_entropy": {
+        "eager": {
+          "latency_us": 21.63,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 0.0,
+            "passed": true
+          },
+          "speedup_vs_eager": 1.0
+        },
+        "compile": {
+          "latency_us": 19.58,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 0.0,
+            "passed": true
+          },
+          "speedup_vs_eager": 1.105
+        },
+        "cuda": {
+          "latency_us": 7.46,
+          "correctness": {
+            "matched_ratio": 1.0,
+            "max_abs_err": 0.0,
+            "passed": true
+          },
+          "speedup_vs_eager": 2.899
+        }
+      }
+    }
+  }
+}

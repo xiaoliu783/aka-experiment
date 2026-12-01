@@ -1,0 +1,55 @@
+{
+  "name": "cpm9g_swiglu_bwd",
+  "description": "CPM-9G SwiGLU backward (top-10, 28.0ms / 0.5%). Production kernel is closed-source ixte SwiGLUPackedBwdKernel<2,bf16> (SASS only), so per task spec the AKA solution line here is torch.compile-mode PyTorch. Real per-rank dims: grad [256,1,3584], saved gate/up [256,1,3584] (packed fwd input [256,1,7168] split in half), bf16.",
+  "axes": {
+    "R": {
+      "type": "var",
+      "description": "token rows (seq x mbs)"
+    },
+    "F": {
+      "type": "var",
+      "description": "per-rank FFN hidden"
+    }
+  },
+  "inputs": {
+    "gy": {
+      "dtype": "bfloat16",
+      "shape": [
+        "R",
+        "1",
+        "F"
+      ],
+      "description": "grad of swiglu output"
+    },
+    "gate": {
+      "dtype": "bfloat16",
+      "shape": [
+        "R",
+        "1",
+        "F"
+      ],
+      "description": "forward-saved gate half"
+    },
+    "up": {
+      "dtype": "bfloat16",
+      "shape": [
+        "R",
+        "1",
+        "F"
+      ],
+      "description": "forward-saved up half"
+    }
+  },
+  "outputs": {
+    "out": {
+      "dtype": "bfloat16",
+      "shape": [
+        "R",
+        "1",
+        "2 * F"
+      ]
+    }
+  },
+  "reference": "import torch\n\n\ndef run(gy, gate, up):\n    \"\"\"SwiGLU VJP (matches model_ops_pytorch SwiGLUFunc.backward / production\n    ixte SwiGLUPackedBwdKernel semantics):\n      dgrad_gate = gy * up * sig * (1 + gate*(1-sig)),  sig = sigmoid(gate)\n      dgrad_up   = gy * gate * sig\n    packed output = cat([dgrad_gate, dgrad_up], -1), as returned to the\n    gate+up GEMM dX in production ([R,1,2F]).\n    \"\"\"\n    gyf, g, u = (t.float() for t in (gy, gate, up))\n    s = torch.sigmoid(g)\n    dgrad_gate = gyf * u * s * (1 + g * (1 - s))\n    dgrad_up = gyf * g * s\n    return torch.cat([dgrad_gate, dgrad_up], dim=-1).to(gy.dtype)\n",
+  "hf_id": null
+}

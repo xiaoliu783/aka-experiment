@@ -1,0 +1,1 @@
+{"uuid": "qkv_3072x4096", "axes": {"N": 12582912}, "inputs": {"main_grad": {"type": "random"}, "grad": {"type": "random"}}}

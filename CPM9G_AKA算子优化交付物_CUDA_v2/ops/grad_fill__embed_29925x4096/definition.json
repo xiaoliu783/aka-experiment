@@ -1,0 +1,34 @@
+{
+  "name": "cpm9g_grad_fill",
+  "description": "CPM-9G grad-buffer fill/zero: out = value (fp32), the FillFunctor path of grad buffer / per-param grad zeroing. Top-8(#7) math operator, 128.1ms / 2.5%. Production kernel: at::native::modern::elementwise_kernel<FillFunctor<float>> + vectorized FillFunctor<bf16/int> + driver memset. Source: kernel_code/src_level/pytorch_aten/CUDALoops.cuh modern::elementwise_kernel L253-649; functor upstream pytorch@v2.4.1 FillKernel.cu. NOTE: the real [2191568896] bucket-zeroing workload is excluded here (evaluator correctness holds ~5x8.77GB live > 32GB card); remaining real fill shapes from the trace are used.",
+  "axes": {
+    "N": {
+      "type": "var",
+      "description": "element count"
+    }
+  },
+  "inputs": {
+    "buffer": {
+      "dtype": "float32",
+      "shape": [
+        "N"
+      ],
+      "description": "existing fp32 buffer (defines N; values unused)"
+    },
+    "value": {
+      "dtype": "float32",
+      "shape": null,
+      "description": "fill value (0.0 in production)"
+    }
+  },
+  "outputs": {
+    "out": {
+      "dtype": "float32",
+      "shape": [
+        "N"
+      ]
+    }
+  },
+  "reference": "import torch\n\ndef run(buffer, value):\n    return torch.full_like(buffer, value)\n",
+  "hf_id": null
+}

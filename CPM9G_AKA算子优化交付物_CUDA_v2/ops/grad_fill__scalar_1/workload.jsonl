@@ -1,0 +1,1 @@
+{"uuid": "scalar_1", "axes": {"N": 1}, "inputs": {"buffer": {"type": "random"}, "value": {"type": "scalar", "value": 0.0}}}

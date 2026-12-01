@@ -1,0 +1,41 @@
+{
+  "name": "cpm9g_sgd_update",
+  "description": "CPM-9G SGD parameter update: out = param - lr * grad (fp32, momentum=0, weight_decay=0, lr=1e-5 -- the exact production config). Top-4 math operator, 530.2ms / 10.3%. Production kernel: apex multi_tensor_apply_kernel<TensorListMetadata<3>,SGDFunctor<3,float,float>> (single fused FMA pass, 12 B/elem). Source: kernel_code/src_level/pytorch_aten/MultiTensorApply.cuh + src_level/apex/multi_tensor_apply.py; functor upstream NVIDIA/apex csrc/multi_tensor_sgd_kernel.cu. Reference uses param.add(grad, alpha=-lr) = single-kernel traffic-faithful equivalent of the apex functor.",
+  "axes": {
+    "N": {
+      "type": "var",
+      "description": "flattened parameter element count"
+    }
+  },
+  "inputs": {
+    "param": {
+      "dtype": "float32",
+      "shape": [
+        "N"
+      ],
+      "description": "fp32 master param"
+    },
+    "grad": {
+      "dtype": "float32",
+      "shape": [
+        "N"
+      ],
+      "description": "fp32 main grad"
+    },
+    "lr": {
+      "dtype": "float32",
+      "shape": null,
+      "description": "learning rate (1e-5 in production)"
+    }
+  },
+  "outputs": {
+    "out": {
+      "dtype": "float32",
+      "shape": [
+        "N"
+      ]
+    }
+  },
+  "reference": "import torch\n\ndef run(param, grad, lr):\n    return param.add(grad, alpha=-lr)\n",
+  "hf_id": null
+}

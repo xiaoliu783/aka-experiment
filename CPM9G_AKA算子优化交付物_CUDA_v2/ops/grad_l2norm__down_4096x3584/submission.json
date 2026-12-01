@@ -1,0 +1,25 @@
+{
+  "name": "grad_l2norm__down_4096x3584_v0",
+  "definition": "cpm9g_grad_l2norm",
+  "author": "aka-claude-session",
+  "description": "v2 shape-specialized (down_4096x3584) — 5-round CUDA opt",
+  "spec": {
+    "languages": [
+      "cuda_cpp"
+    ],
+    "target_hardware": [
+      "LOCAL"
+    ],
+    "entry_point": "kernel.py::run",
+    "dependencies": [
+      "cuda_cpp"
+    ],
+    "destination_passing_style": true
+  },
+  "sources": [
+    {
+      "path": "kernel.py",
+      "content": "\"\"\"v2_grad_l2norm_down_4096_3584_v1: grad_l2norm block=512 nb=2048 vec=1 (v2 shape-specialized CUDA).\"\"\"\nimport os\n\nos.environ.setdefault(\"CUDA_HOME\", \"/usr/local/corex\")\n\nimport torch  # noqa: E402,F401\nfrom torch.utils.cpp_extension import load_inline  # noqa: E402\n\n_CPP = \"void l2_run(const torch::Tensor& grad_flat, torch::Tensor& out);\"\n\n_CU = '\\n#include <torch/extension.h>\\n#include <c10/cuda/CUDAStream.h>\\n#include <c10/util/BFloat16.h>\\n\\ntemplate <int BLOCK>\\n__device__ __forceinline__ float bred(float acc) {\\n    __shared__ float sm[BLOCK];\\n    sm[threadIdx.x] = acc;\\n    __syncthreads();\\n    for (int s = BLOCK / 2; s > 0; s >>= 1) {\\n        if (threadIdx.x < s) sm[threadIdx.x] += sm[threadIdx.x + s];\\n        __syncthreads();\\n    }\\n    return sm[0];\\n}\\n\\n__global__ void l2_p1(const float* __restrict__ x,\\n                      float* __restrict__ parts, long n) {\\n    float acc = 0.f;\\n    const long stride = (long)2048 * 512 * 1;\\n    for (long base = ((long)blockIdx.x * 512) * 1 + threadIdx.x;\\n         base < n; base += stride) {\\n        #pragma unroll\\n        for (int k = 0; k < 1; ++k) {\\n            const long i = base + (long)k * 512;\\n            if (i < n) { float v = x[i]; acc += v * v; }\\n        }\\n    }\\n    acc = bred<512>(acc);\\n    if (threadIdx.x == 0) parts[blockIdx.x] = acc;\\n}\\n\\n__global__ void l2_p2(const float* __restrict__ parts,\\n                      float* __restrict__ out, int np) {\\n    float acc = 0.f;\\n    for (int i = threadIdx.x; i < np; i += 512) acc += parts[i];\\n    acc = bred<512>(acc);\\n    if (threadIdx.x == 0) out[0] = sqrtf(acc);\\n}\\n\\nvoid l2_run(const torch::Tensor& grad_flat, torch::Tensor& out) {\\n    const long n = grad_flat.numel();\\n    auto st = c10::cuda::getCurrentCUDAStream();\\n    static torch::Tensor parts;\\n    if (!parts.defined() || parts.numel() < 2048)\\n        parts = torch::empty({2048}, grad_flat.options());\\n    l2_p1<<<2048, 512, 0, st>>>(grad_flat.data_ptr<float>(),\\n                                    parts.data_ptr<float>(), n);\\n    l2_p2<<<1, 512, 0, st>>>(parts.data_ptr<float>(),\\n                                 out.data_ptr<float>(), 2048);\\n}\\n'\n\n_mod = load_inline(name=\"v2_grad_l2norm_down_4096_3584_v1\", cpp_sources=_CPP, cuda_sources=_CU,\n                   functions=[\"l2_run\"], extra_cuda_cflags=[\"-O3\"], verbose=False)\n\nrun = _mod.l2_run\n"
+    }
+  ]
+}

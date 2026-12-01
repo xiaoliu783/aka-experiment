@@ -1,0 +1,25 @@
+{
+  "name": "swiglu_bwd__bwd_256x3584_v0",
+  "definition": "cpm9g_swiglu_bwd",
+  "author": "aka-claude-session",
+  "description": "v2 CUDA rewrite (was torch.compile) — shape-specialized bwd_256x3584",
+  "spec": {
+    "languages": [
+      "cuda_cpp"
+    ],
+    "target_hardware": [
+      "LOCAL"
+    ],
+    "entry_point": "kernel.py::run",
+    "dependencies": [
+      "cuda_cpp"
+    ],
+    "destination_passing_style": true
+  },
+  "sources": [
+    {
+      "path": "kernel.py",
+      "content": "\"\"\"v2: restore v0 winner — 2D-grid (blockIdx.y=row) thread-per-element CUDA kernel.\nv1 grid-stride template regressed (43.3us vs v0 35.8us harness). dps style.\n\"\"\"\nimport os\n\nos.environ.setdefault(\"CUDA_HOME\", \"/usr/local/corex\")\n\nimport torch  # noqa: E402,F401\nfrom torch.utils.cpp_extension import load_inline  # noqa: E402\n\n_CPP = (\"void swiglu_bwd(const torch::Tensor& gy, const torch::Tensor& gate,\"\n        \" const torch::Tensor& up, torch::Tensor& out);\")\n\n_CU = r\"\"\"\n#include <torch/extension.h>\n#include <c10/cuda/CUDAStream.h>\n#include <c10/util/BFloat16.h>\n\n__global__ void swiglu_bwd_k(const c10::BFloat16* __restrict__ gy,\n                             const c10::BFloat16* __restrict__ gate,\n                             const c10::BFloat16* __restrict__ up,\n                             c10::BFloat16* __restrict__ out, int F) {\n    const int f = blockIdx.x * blockDim.x + threadIdx.x;\n    const int row = blockIdx.y;\n    if (f >= F) return;\n    const long in_off = (long)row * F + f;\n    const long out_off = (long)row * 2 * F + f;\n    const float gyv = float(gy[in_off]);\n    const float g = float(gate[in_off]);\n    const float u = float(up[in_off]);\n    const float sig = 1.f / (1.f + expf(-g));\n    out[out_off] = c10::BFloat16(gyv * u * sig * (1.f + g * (1.f - sig)));\n    out[out_off + F] = c10::BFloat16(gyv * g * sig);\n}\n\nvoid swiglu_bwd(const torch::Tensor& gy, const torch::Tensor& gate,\n                const torch::Tensor& up, torch::Tensor& out) {\n    const int F = gy.size(-1);\n    const long rows = gy.numel() / F;\n    dim3 grid((F + 255) / 256, rows);\n    swiglu_bwd_k<<<grid, 256, 0, c10::cuda::getCurrentCUDAStream()>>>(\n        static_cast<const c10::BFloat16*>(gy.data_ptr()),\n        static_cast<const c10::BFloat16*>(gate.data_ptr()),\n        static_cast<const c10::BFloat16*>(up.data_ptr()),\n        static_cast<c10::BFloat16*>(out.data_ptr()), F);\n}\n\"\"\"\n\n_mod = load_inline(name=\"cpm9g_swiglu_bwd_v0\", cpp_sources=_CPP, cuda_sources=_CU,\n                   functions=[\"swiglu_bwd\"], extra_cuda_cflags=[\"-O3\"], verbose=False)\n\n# destination-passing style: run(gy, gate, up, out)\nrun = _mod.swiglu_bwd\n"
+    }
+  ]
+}

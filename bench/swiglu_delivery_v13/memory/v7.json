@@ -1,0 +1,129 @@
+{
+  "version": "v7",
+  "masked": false,
+  "timestamp": "2026-09-20T20:14:55.622902+00:00",
+  "performance": {
+    "latency_us": 11.616,
+    "latency_us_geomean": 11.616,
+    "latency_us_arith_mean": 11.616,
+    "latency_us_by_shape": {
+      "smoke-0": 11.616
+    },
+    "measurement_scope": "real_evaluator_shapes",
+    "shape_ids_are_opaque": false,
+    "measurement_status": "complete",
+    "measured_shape_count": 1,
+    "expected_shape_count": null,
+    "shape_measurement_repeats": 1,
+    "measurement_subject": "episode_head",
+    "measurement_source": "episode_evaluator_result",
+    "carried_from_version": null,
+    "performance_objective": "shape_speedup_arithmetic_mean",
+    "performance_score": 6.990272038567492,
+    "speedup_vs_ref_mean": 6.990272038567492,
+    "speedup_vs_ref_geomean": null
+  },
+  "optimization": {
+    "action_category": "long_horizon_episode",
+    "action_description": "Episode 6 (full) tested the last unfalsified in-Triton lever class — codegen-overhead reduction on the frozen join+prefetch 16x32x32/w4 structure — on the decision-grade official evaluator (incumbent reproduced at 11.616us, score 6.99). All five trials falsified or neutral: T1 maskless EVEN divisibility specialization -0.28% (inside +/-0.6% noise; probe showed codegen ~identical — loads were already fully vectorized predicated LDG.128); T2 pointer-select single-load [BK,2BN] B operand +71% (confirmed twice; interleaved two-tensor columns break per-tensor contiguous streaming — the join/permute/reshape costs less than the lost locality); T3a tl.range loop_unroll_factor=2 +15% (reproduces ep5 manual-unroll regression at compiler level); T3b tl.range num_stages=2 compiler pipelining +26% (strictly worse than hand-rolled prefetch1 on sm_70 without cp.async); T5 full constexpr shape/stride specialization 0.0% exactly (probe lds 116->103 did not translate). ncu was unavailable all episode (ERR_NVGPUCTRPERM); evidence via PTX/reg probe + official A/B. Incumbent kernel.py restored byte-identical; HEAD=70b497a unchanged. Combined with ep5s exhaustive tile/staging sweep, the Triton design space around this incumbent is now closed on every axis; the only remaining structural lever is the gated Triton->Gluon directive.",
+    "expected_impact": "episode exploration did not produce a promotable improvement",
+    "risks_and_rollback": "incumbent kernel was preserved"
+  },
+  "profile_evidence": {
+    "tool_used": "episode journal",
+    "evidence_summary": "5 structured experiments",
+    "bottleneck_type": "episode-derived",
+    "evidence_chain": "episode evidence -> terminal handoff -> no promotion"
+  },
+  "experience": {
+    "experiment_count": 5,
+    "recorded_experiment_count": 5,
+    "experiments": [
+      {
+        "index": 1,
+        "name": "E1: incumbent reproduction + codegen probe + T1 maskless EVEN trial",
+        "hypothesis": "dropping all 6 per-chunk predicated loads + k_rem bookkeeping via constexpr divisibility dispatch shortens the serial per-chunk chain below 11.616us",
+        "change": "probe harness (profiles/episode_6/harness/probe_codegen.py) compiling inc/t1/t2/t3a/t3b for smoke-0 with PTX mix + reg/spill stats; kernel.py T1: EVEN constexpr specialization (maskless loads/stores, branch-guarded last-chunk prefetch), general masked path retained",
+        "evidence": "official baseline 11.616us PASS (matches v5/v6 11.576-11.648). ncu unavailable (ERR_NVGPUCTRPERM x2). Probe: all loads already vectorized (v4/v2, zero b16) in ALL variants; t1 codegen ~identical to inc (bar=6 ldg=6 lds=116 sts=11 fma=256, regs 194->196); t2 pointer-select NOT scalarized (sts 11->7, lds 116->119, bar=6); t3a unrolled 214regs 0spills; t3b 168regs 0spills. Probe timing contention-flattened (~69.5us all, ratios ~1.000) -> official evaluator only decision tool (ep5 bimodality reconfirmed). Official T1: 11.584us vs inc 11.616us same-day = -0.28%, INSIDE +/-0.6% noise band; PASS, rel 4.77e-3. Wiki query wiki-query-14b75219646746ed85c3ce16e3469998 returned zero records.",
+        "result": "T1 not_improved (within noise, codegen-identical as probe predicted); reverted to incumbent byte-identical",
+        "decision": "reject_and_continue",
+        "timestamp": "2026-09-20T20:06:44.721489+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": 11.584, \"performance\": \"not_improved\"}, \"wiki_query_ids\": [\"wiki-query-14b75219646746ed85c3ce16e3469998\"], \"wiki_usage_status\": \"no_material_use\"}"
+      },
+      {
+        "index": 2,
+        "name": "E2: T2 pointer-select single-load B operand",
+        "hypothesis": "loading B directly as one [BK,2BN] tile via tl.where column-parity base-pointer select eliminates the join/permute/reshape layout-conversion work per chunk",
+        "change": "kernel.py: added _swiglu_kernel_sel (single [BK,2BN] load, offs_k contiguity hints, maskless, branch-guarded prefetch) + shape/stride dispatch in run(); incumbent kernel kept as general fallback",
+        "evidence": "probe: loads stayed vectorized (no b16 scalarization), sts 11->7 but lds 116->119, bar=6 unchanged, 199 regs 0 spills, correct (maxrel 9.47e-4). Official evaluator: 19.872us vs incumbent 11.616us = +71% REGRESSION, confirmed by immediate re-run (19.872us exactly, twice). PASS, rel 4.77e-3. Cause: the interleaved two-tensor column pattern defeats the per-tensor contiguous row streaming of the incumbent (each [BN,BK] weight tile streams 32 contiguous 64B rows from one tensor per chunk); the join/permute/reshape costs less than the broken locality.",
+        "result": "not_improved; reverted to incumbent byte-identical",
+        "decision": "reject_and_continue",
+        "timestamp": "2026-09-20T20:09:01.244038+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": 19.872, \"performance\": \"not_improved\"}, \"wiki_usage_status\": \"not_queried\"}"
+      },
+      {
+        "index": 3,
+        "name": "E3: T3a compiler unroll tl.range(loop_unroll_factor=2)",
+        "hypothesis": "compiler-level unroll might schedule the duplicated chunk bodies better than ep5s manual join+unroll2 (+15%/+3.9% regressed)",
+        "change": "kernel.py one-line: K loop changed to tl.range(0, cdiv(K,BK), loop_unroll_factor=2), everything else incumbent",
+        "evidence": "probe: unrolled body 214 regs 0 spills (static counts scale as expected). Official evaluator: 13.375us vs incumbent 11.616us = +15.2% regression, PASS, rel 4.77e-3 — reproduces the ep5 manual-unroll regression, closing the unroll axis at compiler level too.",
+        "result": "not_improved; reverted to incumbent byte-identical",
+        "decision": "reject_and_continue",
+        "timestamp": "2026-09-20T20:09:45.541283+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": 13.375, \"performance\": \"not_improved\"}, \"wiki_usage_status\": \"not_queried\"}"
+      },
+      {
+        "index": 4,
+        "name": "E4: T3b compiler pipelining tl.range(num_stages=2), manual prefetch removed",
+        "hypothesis": "Triton pipeliner register-staging might overlap loads better than the hand-rolled prefetch1 while freeing registers (probe: 168 vs 194 regs)",
+        "change": "kernel.py: K loop rewritten as plain load-join-dot loop under tl.range(num_stages=2); prologue/prefetch registers removed",
+        "evidence": "probe: 168 regs 0 spills, bar=6 lds=116 sts=11 ldg=3 (single load set). Official evaluator: 14.6075us vs incumbent 11.616us = +25.8% regression, PASS, rel 4.77e-3. On sm_70 without cp.async the pipeliner staging is strictly worse than manual prefetch1.",
+        "result": "not_improved; reverted to incumbent byte-identical",
+        "decision": "reject_and_continue",
+        "timestamp": "2026-09-20T20:11:06.883064+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": 14.6075, \"performance\": \"not_improved\"}, \"wiki_usage_status\": \"not_queried\"}"
+      },
+      {
+        "index": 5,
+        "name": "E5: T5 full constexpr shape/stride specialization",
+        "hypothesis": "constant-folding trip count + all per-chunk address arithmetic (probe showed lds 116->103 in loop) cuts the serial chain below 11.616us",
+        "change": "kernel.py: added _swiglu_kernel_const (M,N,K and all row strides constexpr, maskless, branch-guarded prefetch) + divisibility/contiguity dispatch in run(); incumbent kept as general fallback",
+        "evidence": "probe: 200 regs 0 spills, lds 116->103, bar=6, correct; probe min-time hinted 0.73x but contention-flattened. Official evaluator: 11.616us = EXACTLY incumbent latency (delta 0.0%, inside noise); PASS, rel 4.77e-3. Score printed 9.51 purely from SOL reference swing (ref ~110us this run vs ~81us at baseline) — reconfirms latency-only comparison rule.",
+        "result": "not_improved (neutral); reverted to incumbent byte-identical; codegen-overhead direction exhausted: T1 -0.28% (noise), T2 +71%, T3a +15%, T3b +26%, T5 0.0%",
+        "decision": "reject_and_continue",
+        "timestamp": "2026-09-20T20:13:44.776988+00:00",
+        "details": "{\"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": \"\", \"latency_us\": 11.616, \"performance\": \"not_improved\"}, \"wiki_usage_status\": \"not_queried\"}"
+      }
+    ]
+  },
+  "correctness": {
+    "status": "PASS",
+    "max_abs_err": 2.0,
+    "max_rel_err": 0.00476837158203125
+  },
+  "quality_gate": {
+    "result": "FAIL",
+    "failure_reason": "Episode 6 (full) tested the last unfalsified in-Triton lever class — codegen-overhead reduction on the frozen join+prefetch 16x32x32/w4 structure — on the decision-grade official evaluator (incumbent reproduced at 11.616us, score 6.99). All five trials falsified or neutral: T1 maskless EVEN divisibility specialization -0.28% (inside +/-0.6% noise; probe showed codegen ~identical — loads were already fully vectorized predicated LDG.128); T2 pointer-select single-load [BK,2BN] B operand +71% (confirmed twice; interleaved two-tensor columns break per-tensor contiguous streaming — the join/permute/reshape costs less than the lost locality); T3a tl.range loop_unroll_factor=2 +15% (reproduces ep5 manual-unroll regression at compiler level); T3b tl.range num_stages=2 compiler pipelining +26% (strictly worse than hand-rolled prefetch1 on sm_70 without cp.async); T5 full constexpr shape/stride specialization 0.0% exactly (probe lds 116->103 did not translate). ncu was unavailable all episode (ERR_NVGPUCTRPERM); evidence via PTX/reg probe + official A/B. Incumbent kernel.py restored byte-identical; HEAD=70b497a unchanged. Combined with ep5s exhaustive tile/staging sweep, the Triton design space around this incumbent is now closed on every axis; the only remaining structural lever is the gated Triton->Gluon directive."
+  },
+  "open_directions": [
+    {
+      "direction": "Triton->Gluon conversion once the orchestrator latches the mandatory directive: explicit SMEM/register fragment management to break the per-chunk stage->barrier->LDS->FFMA chain (bar=6, lds=116 per chunk) that Triton 3.5.1 emits on sm_70 — every in-Triton attempt to shorten this chain (ep5: tiles/warps/stages/prefetch/unroll/burst/batched/manual-FMA/split-K/cache-modifiers; ep6: masks/layout-select/compiler-unroll/compiler-pipeline/constexpr-folding) is now falsified or neutral",
+      "rationale": "carried from terminal episode journal"
+    },
+    {
+      "direction": "if workload shapes ever grow beyond smoke-0 (128,256,256), re-run the tile search at the new shapes — the 16x32x32/w4 optimum is shape-dependent",
+      "rationale": "carried from terminal episode journal"
+    },
+    {
+      "direction": "root-cause the shared-box probe bimodality (contention flattens medians; only min-times discriminate) before trusting probe-only timing rankings",
+      "rationale": "carried from terminal episode journal"
+    }
+  ],
+  "git_commit_hash": null,
+  "long_horizon": {
+    "status": "pivot",
+    "candidate_commit": null,
+    "mode": "full",
+    "fast_trials": null
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "version": "v12",
+  "masked": false,
+  "timestamp": "2026-09-21T04:17:58.838460+00:00",
+  "performance": {
+    "latency_us": 9.959670677286475,
+    "latency_us_geomean": 9.959670677286475,
+    "latency_us_arith_mean": 9.999500000000001,
+    "latency_us_by_shape": {
+      "smoke-0": 9.959670677286475
+    },
+    "measurement_scope": "real_evaluator_shapes",
+    "shape_ids_are_opaque": false,
+    "measurement_status": "complete",
+    "measured_shape_count": 1,
+    "expected_shape_count": null,
+    "shape_measurement_repeats": 2,
+    "measurement_subject": "incumbent",
+    "measurement_source": "canonical_incumbent_carry_forward",
+    "carried_from_version": "v10",
+    "performance_objective": "shape_speedup_arithmetic_mean",
+    "performance_score": 8.130282484386315,
+    "speedup_vs_ref_mean": 8.130282484386315,
+    "speedup_vs_ref_geomean": null
+  },
+  "optimization": {
+    "action_category": "long_horizon_episode",
+    "action_description": "Episode 11 pursued the designated v10 open_direction: Volta HMMA mma.sync.aligned.m8n8k4.row.col.f32.f16.f16.f32 via Gluon inline_asm_elementwise on sm_70. The instruction is fully understood (fragment formulas probe-verified, max_err 4.1e-6 vs torch) and two correct full-kernel implementations were built (per-step asm 16.6us score ~5.34; fat-asm 17.3us score ~4.94), but both are ~1.7x SLOWER than the v10 FFMA incumbent (9.98us, score ~9.86). Microbenchmark discrimination shows the address-feed design is 100% bound by its structurally redundant LDG gather stream (loads-only == full == 54.2us at production grid; A fragments re-fetched 4x per warp, B 2x per CTA). Every fix path is closed: tensor-fed operands are layout-impossible in Gluon; SMEM-fed mma needs a raw SMEM address that Gluon does not expose (and Gluon has no Volta backend at all); v4.b32 load widening trips an opaque ptxas type-inference failure on chained accumulators; register windowing is 2.4-3x worse. kernel.py is restored to incumbent HEAD 37dcaa7 (v10) untouched; no candidate commit. The ~3.2us FFMA-issue floor of the SMEM-staged design stands as the best known approach on sm_70.",
+    "expected_impact": "episode exploration did not produce a promotable improvement",
+    "risks_and_rollback": "incumbent kernel was preserved"
+  },
+  "profile_evidence": {
+    "tool_used": "episode journal",
+    "evidence_summary": "4 structured experiments",
+    "bottleneck_type": "episode-derived",
+    "evidence_chain": "episode evidence -> terminal handoff -> no promotion"
+  },
+  "experience": {
+    "experiment_count": 4,
+    "recorded_experiment_count": 4,
+    "experiments": [
+      {
+        "index": 1,
+        "evidence": "[\"probes: K1 max_err 2.1e-7 PASS, K2 asm-ldg max_err 4.1e-6 PASS on remote sm_70\"]",
+        "decision": "proceed_to_planning",
+        "timestamp": "2026-09-21T02:55:25.750473+00:00",
+        "details": "{\"episode\": 11, \"experiment\": 1, \"files_touched\": [\"probes/probe_mma_e2e.py\", \"probes/probe_mma_syntax*.py\", \"probes/probe_gluon_api.py\", \"probes/probe_gluon_ptr.py\"], \"kind\": \"research\", \"summary\": \"Volta mma.m8n8k4 feasibility research complete: PTX ISA fragment formulas extracted and verified (A row-major 2x f16x2: row=laneid%%4+4*(lane>=16), k=i; B col-major 2x f16x2: col=laneid%%4+4*(lane>=16), k=i; C/D f32 8 regs: row=(l&1)+(i&2)+4*(l>=16), col=(i&4)+(l&2)+(i&1)). Key structural facts: warp = 4 INDEPENDENT quadpairs (lanes {4q..4q+3, 16+4q..16+4q+3}), so one mma covers 8x32 warp strip with quadpair q owning cols 8q..8q+7. cute SM70_8x8x4_F32F16F16F32_TN traits cross-checked consistent. Tensor-fed operands proven STRUCTURALLY IMPOSSIBLE: Gluon inline_asm_elementwise requires identical layout for all args, but A maps lane bits to rows while B maps the same lane bits to cols - no single DistributedLinearLayout can feed both without per-k-step cross-lane shuffles; 8x SMEM duplication alternative blows the sm_70 96KB budget. PIVOT to asm-internal ld.global: pass per-lane byte addresses as int64 tensor slots (all in L_D layout), compute nothing in-asm except mov+ld+mma. End-to-end probe on remote sm_70 PASSED: K1 tensor-fed mma vs torch ref max_err 2.1e-7; K2 asm-internal ld.global.nc.v2.b32 + chained 2x mma per k8 step max_err 4.1e-6. Tied +f constraints CRASH LLVM verifier (inline asm without outputs must return void) - must use separate =f D outputs + f C inputs (24 operands, under limit). Multi-mma chaining within one asm requires temp .reg .f32 t<8> (second mma reads t, not C).\", \"wiki_usage\": [], \"wiki_usage_errors\": [\"wiki_usage must be a list\"]}"
+      },
+      {
+        "index": 2,
+        "evidence": "[\"test_kernel.py v12 run: all workloads PASS, smoke-0 latency 16.6us, performance_score ~5.34 (v10 incumbent: 9.98us / 9.86)\", \"correctness margin healthy: max_rel 4.2e-3 vs tolerance, comparable to v10\"]",
+        "decision": "revert_and_retry",
+        "timestamp": "2026-09-21T04:12:39.486580+00:00",
+        "details": "{\"episode\": 11, \"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": null, \"latency_us\": null, \"performance\": \"not_improved\"}, \"experiment\": 2, \"files_touched\": [\"kernel.py\"], \"kind\": \"implementation\", \"summary\": \"v12 candidate #1 (per-k8-step inline asm): kernel.py rewritten with Volta mma.sync.aligned.m8n8k4.row.col.f32.f16.f16.f32 fed by asm-internal ld.global.nc.v2.b32 loads. Address-feed design: per-lane int64 byte addresses passed as tensor slots in L_D accumulator layout (reg_bases=[[0,1],[2,0],[0,4]], lane_bases=[[1,0],[0,2],[0,8],[0,16],[4,0]], warp_bases=[[8,0]], shape=[16,32]); tile 16x32, num_warps=2, K=256 fully unrolled as 32 asm calls of 2 chained mma each. CORRECT (full workload PASS, max_rel 4.2e-3, same class as v10's 4.77e-3) but SLOW: 16.6us on smoke-0 vs v10's 9.98us (score ~5.34 vs 9.86). Hypothesis: memory-clobber serialization across the 32 separate asm blocks. Constant-splat f32 accumulator pitfall found+fixed en route: ttgl.full(0.0) C operand materializes as b32 and ptxas rejects it ('Unexpected instruction types specified for mma'); seeding acc from ttgl.load(...)*0.0 forces the float register class.\", \"wiki_query_ids\": [\"wiki-query-3879efa371e947ff8851b8a8d3715d94\"], \"wiki_usage\": [], \"wiki_usage_status\": \"no_material_use\"}"
+      },
+      {
+        "index": 3,
+        "evidence": "[\"test_kernel.py v12 run: all workloads PASS, smoke-0 latency 17.3us, performance_score ~4.94\", \"fat-asm == per-step-asm within noise => bottleneck is inside the load/mma stream itself, not asm-call boundaries\"]",
+        "decision": "profile_before_retry",
+        "timestamp": "2026-09-21T04:12:39.621067+00:00",
+        "details": "{\"episode\": 11, \"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": null, \"latency_us\": null, \"performance\": \"not_improved\"}, \"experiment\": 3, \"files_touched\": [\"kernel.py\"], \"kind\": \"implementation\", \"summary\": \"v12 candidate #2 (fat-asm): entire K=256 mainloop emitted as ONE inline-asm block per operand matrix (32 k8-steps x (2x ld.global.nc.v2.b32 + 2 chained mma) + in-asm s64 pointer bumps), eliminating inter-asm memory clobbers. Still CORRECT (PASS, max_rel 4.2e-3) and still SLOW: 17.3us on smoke-0 (score ~4.94). Serialization-across-asm hypothesis DISPROVEN: one giant asm block is as slow as 32 small ones. ~11900 cyc / 64 mma-pairs implies roughly one full memory latency per k8-step with zero load/compute overlap. Reverted kernel.py to HEAD (v10) after measurement.\", \"wiki_query_ids\": [\"wiki-query-3879efa371e947ff8851b8a8d3715d94\"], \"wiki_usage\": [], \"wiki_usage_status\": \"no_material_use\"}"
+      },
+      {
+        "index": 4,
+        "evidence": "[\"probe timings: V1 full 54.21us == V2 loads-only 54.21us (load-bound); V4 win8 127.72us, V5 win16 166.08us (windowing hurts)\", \"ptxas bisection: verbatim one-step v4-load mma block passes (iso10 M1-M4, M6); two-step accumulator chain with v4-spanning load destinations fails at the chain-crossing mma (iso10 M8/M9 line 27)\", \"gluon API audit: shared_memory_descriptor has only load/store/slice/index/permute/reshape - no raw address; gluon nvidia backends list ampere/hopper/blackwell, no volta\", \"kernel.py restored to HEAD 37dcaa7 (v10); working tree clean of candidate changes\"]",
+        "decision": "pivot",
+        "timestamp": "2026-09-21T04:12:39.798304+00:00",
+        "details": "{\"episode\": 11, \"evaluation\": {\"correctness\": \"pass\", \"kernel_hash\": null, \"latency_us\": null, \"performance\": \"not_improved\"}, \"experiment\": 4, \"files_touched\": [\"probes/probe_bottleneck.py\", \"probes/iso2.py\", \"probes/iso4.py\", \"probes/iso8.py\", \"probes/iso9.py\", \"probes/iso10.py\", \"probes/iso11.py\", \"kernel.py\"], \"kind\": \"profile\", \"summary\": \"Bottleneck discrimination on remote sm_70 (ncu unavailable: ERR_NVGPUCTRPERM) via 3-variant microbenchmark probes/probe_bottleneck.py at production grid (8,8)x2warps: V1 full (loads+mma) = 54.21us, V2 loads-only (xor-accumulate, no mma) = 54.21us, IDENTICAL => the mma pipeline is entirely hidden and the kernel is 100% bound by the LDG gather stream. V4/V5 (windowed register rotation, 8/16 fresh frag reg sets per loop) = 127.7/166.1us, i.e. 2.4-3x WORSE, killing the WAR-serialization theory (ptxas already pipelines; extra live registers only hurt scheduling). Structural analysis: the address-feed pattern re-fetches A fragments 4x per warp (all 4 quadpairs need the same A rows) and B 2x per CTA (both warps share columns), an irreducible ~4MB L2 gather stream at 8B/lane granularity. Remaining fixes all dead-end: (a) v4.b32 16B/lane loads trip a ptxas type-inference quirk - 'Unexpected instruction types specified for mma' whenever v4-load destinations (grouped as a 4-wide vector type) feed mma operand pairs in a multi-step accumulator chain; isolated bisection (probes/iso*.py) confirmed one-step v4 patterns pass but the same pattern in a 2-step chain fails; (b) SMEM-fed mma via asm-internal ld.shared is NOT EXPRESSIBLE: gluon shared_memory_descriptor exposes no raw-address accessor, and gluon has zero Volta support (nvidia backends: ampere/hopper/blackwell only); (c) tensor-fed operands were already proven structurally impossible in E1. CONCLUSION: Volta mma.sync cannot beat v10's SMEM-staged FFMA within Gluon's expressiveness on sm_70; the ~3.2us FFMA floor stands. Direction abandoned with kernel restored to incumbent HEAD.\", \"w… [truncated]"
+      }
+    ]
+  },
+  "correctness": {
+    "status": "PASS",
+    "max_abs_err": null,
+    "max_rel_err": null
+  },
+  "quality_gate": {
+    "result": "FAIL",
+    "failure_reason": "Episode 11 pursued the designated v10 open_direction: Volta HMMA mma.sync.aligned.m8n8k4.row.col.f32.f16.f16.f32 via Gluon inline_asm_elementwise on sm_70. The instruction is fully understood (fragment formulas probe-verified, max_err 4.1e-6 vs torch) and two correct full-kernel implementations were built (per-step asm 16.6us score ~5.34; fat-asm 17.3us score ~4.94), but both are ~1.7x SLOWER than the v10 FFMA incumbent (9.98us, score ~9.86). Microbenchmark discrimination shows the address-feed design is 100% bound by its structurally redundant LDG gather stream (loads-only == full == 54.2us at production grid; A fragments re-fetched 4x per warp, B 2x per CTA). Every fix path is closed: tensor-fed operands are layout-impossible in Gluon; SMEM-fed mma needs a raw SMEM address that Gluon does not expose (and Gluon has no Volta backend at all); v4.b32 load widening trips an opaque ptxas type-inference failure on chained accumulators; register windowing is 2.4-3x worse. kernel.py is restored to incumbent HEAD 37dcaa7 (v10) untouched; no candidate commit. The ~3.2us FFMA-issue floor of the SMEM-staged design stands as the best known approach on sm_70."
+  },
+  "open_directions": [
+    {
+      "direction": "Attack v10's ~4.2us LDS stream with wider shared-memory fragment reads: restructure the FFMA inner loop to consume lds.64/lds.128-width vectors (e.g. load 2-4 consecutive k or 2 consecutive n per SMEM read). LDS roofline at 128B/cyc/SM is ~1.4us for the per-CTA fragment traffic, so up to ~2.5us headroom vs the measured 4.2us.",
+      "rationale": "carried from terminal episode journal"
+    },
+    {
+      "direction": "Raise the compute:LDS ratio with a wider N tile (BM=16, BN=64, num_warps=4): B-side SMEM traffic per output halves; SMEM budget fits easily ((16+64)x64x2Bx2buf ~= 20KB of 96KB).",
+      "rationale": "carried from terminal episode journal"
+    },
+    {
+      "direction": "Try num_stages=3-4 on v10's pipelined global->SMEM copy to overlap staging latency deeper; also re-test num_warps=4 at the current 16x32 tile now that other levers are exhausted.",
+      "rationale": "carried from terminal episode journal"
+    },
+    {
+      "direction": "Do NOT retry Volta mma.sync under Gluon: tensor-fed operands are layout-impossible, SMEM addressing is unexposed, and direct-global address-feed is structurally gather-bound (all evidenced in episode-11 journal E1-E4).",
+      "rationale": "carried from terminal episode journal"
+    },
+    {
+      "direction": "ncu is unavailable on this sandbox (ERR_NVGPUCTRPERM); if a future environment grants perf counters, profile v10's LDS bank conflicts directly before investing in the lds.128 rework.",
+      "rationale": "carried from terminal episode journal"
+    }
+  ],
+  "git_commit_hash": null,
+  "long_horizon": {
+    "status": "pivot",
+    "candidate_commit": null,
+    "mode": "full",
+    "fast_trials": null
+  }
+}

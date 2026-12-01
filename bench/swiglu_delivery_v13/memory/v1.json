@@ -1,0 +1,48 @@
+{
+  "version": "v1",
+  "masked": false,
+  "git_commit_hash": "221436b725ee87eb308bd397a8ee0af00c6aa3bc",
+  "quality_gate": {
+    "result": "PASS",
+    "failure_reason": null
+  },
+  "correctness": {
+    "status": "PASS",
+    "max_abs_err": 2.0,
+    "max_rel_err": 0.00476837158203125
+  },
+  "optimization": {
+    "action_category": "framework_baseline",
+    "action_description": "first self-contained Triton implementation of the whole operator"
+  },
+  "pitfalls_and_fixes": [
+    {
+      "error_type": "production_policy",
+      "error_message": "the candidate is not a self-contained Triton implementation: production numerical validation blocked: [Errno 2] No such file or directory: '/home/zhouao/AKA/atrex-kernel-agent/kernel_opt_swiglu_triton_a100_production/input.py'",
+      "lesson": "the next attempt must land a compliant, correctness-passing Triton kernel"
+    }
+  ],
+  "timestamp": "2026-09-20T16:16:38.742138+00:00",
+  "performance": {
+    "latency_us": 782.4619999999998,
+    "latency_us_geomean": 782.4619999999998,
+    "latency_us_arith_mean": 782.462,
+    "latency_us_by_shape": {
+      "smoke-0": 782.462
+    },
+    "measurement_scope": "real_evaluator_shapes",
+    "shape_ids_are_opaque": false,
+    "measurement_status": "complete",
+    "measured_shape_count": 1,
+    "performance_objective": "shape_speedup_arithmetic_mean",
+    "performance_score": 0.10356988582193129,
+    "speedup_vs_ref_mean": 0.10356988582193129,
+    "speedup_vs_ref_geomean": null
+  },
+  "framework_baseline": {
+    "framework": "Triton",
+    "validated_stages": [
+      "combined-base-performance+multi-seed-5"
+    ]
+  }
+}
